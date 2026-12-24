@@ -1542,74 +1542,77 @@
           ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
         }
 
-        // 1. Dreamlike Golden-Hour Sunset / Moonlit Twilight Sky
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
-        if (isDark) {
-          skyGrad.addColorStop(0, '#0a0d18');
-          skyGrad.addColorStop(0.38, '#171f33');
-          skyGrad.addColorStop(0.70, '#2c273a');
-          skyGrad.addColorStop(1, '#433138');
-        } else {
-          skyGrad.addColorStop(0, '#c89b92');
-          skyGrad.addColorStop(0.34, '#e5b89d');
-          skyGrad.addColorStop(0.68, '#f6d8b8');
-          skyGrad.addColorStop(1, '#ecc8a6');
-        }
-        ctx.fillStyle = skyGrad;
+        // 1. Exact Eternal + Nolla Luxury Alabaster / Deep Twilight Backdrop
+        ctx.fillStyle = isDark ? '#0b0c0f' : '#f5f2ec';
         ctx.fillRect(0, 0, w, h);
 
-        // 2. Twinkling High-Sky Stars & Atmospheric Sun / Crescent Moon
+        // 2. Eternal Volumetric Diffused Coral / Peach / Sage Aura Clouds
+        const bScale = 1 + state.breathWave * 0.14;
+        const aSpd = reducedMotion ? 0.15 : 0.38;
+        const auras = [
+          { x: w * (0.28 + Math.sin(state.t * aSpd * 0.4) * 0.08), y: h * (0.34 + Math.cos(state.t * aSpd * 0.3) * 0.06), r: Math.max(w, h) * 0.42 * bScale, c: isDark ? 'rgba(231,136,115,0.20)' : 'rgba(232,126,104,0.30)' },
+          { x: w * (0.72 + Math.cos(state.t * aSpd * 0.35) * 0.08), y: h * (0.36 + Math.sin(state.t * aSpd * 0.4) * 0.06), r: Math.max(w, h) * 0.44 * bScale, c: isDark ? 'rgba(130,181,161,0.18)' : 'rgba(148,196,178,0.30)' },
+          { x: w * (0.50 + Math.sin(state.t * aSpd * 0.25) * 0.07), y: h * 0.62, r: Math.max(w, h) * 0.38 * bScale, c: isDark ? 'rgba(236,192,146,0.14)' : 'rgba(244,190,136,0.28)' },
+        ];
+        for (const a of auras) {
+          const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, a.r);
+          g.addColorStop(0, a.c);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Subtle High-Sky Light Specks & Soft Sun / Moon Disc
         for (const st of state.stars) {
           const tw = 0.35 + 0.65 * Math.abs(Math.sin(state.t * 1.1 + st.p));
           ctx.beginPath();
           ctx.arc(st.x * w, st.y * h, st.r, 0, Math.PI * 2);
           ctx.fillStyle = isDark
-            ? `rgba(255, 245, 228, ${(tw * 0.68).toFixed(2)})`
-            : `rgba(255, 250, 240, ${(tw * 0.28).toFixed(2)})`;
+            ? `rgba(255, 244, 230, ${(tw * 0.45).toFixed(2)})`
+            : `rgba(255, 255, 255, ${(tw * 0.55).toFixed(2)})`;
           ctx.fill();
         }
 
         const sunX = w * 0.76, sunY = h * 0.26;
-        const sunPulse = 1 + state.breathWave * 0.08;
-        const sunCorona = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, Math.min(w, h) * 0.36 * sunPulse);
+        const sunPulse = 1 + state.breathWave * 0.06;
+        const sunCorona = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, Math.min(w, h) * 0.28 * sunPulse);
         if (isDark) {
-          sunCorona.addColorStop(0, 'rgba(232, 238, 255, 0.35)');
-          sunCorona.addColorStop(0.35, 'rgba(146, 174, 214, 0.14)');
-          sunCorona.addColorStop(1, 'rgba(10, 13, 24, 0)');
+          sunCorona.addColorStop(0, 'rgba(244, 241, 234, 0.22)');
+          sunCorona.addColorStop(0.45, 'rgba(130, 181, 161, 0.10)');
+          sunCorona.addColorStop(1, 'rgba(11, 12, 15, 0)');
         } else {
-          sunCorona.addColorStop(0, 'rgba(255, 251, 236, 0.92)');
-          sunCorona.addColorStop(0.28, 'rgba(250, 206, 152, 0.42)');
-          sunCorona.addColorStop(0.65, 'rgba(232, 146, 114, 0.15)');
-          sunCorona.addColorStop(1, 'rgba(232, 146, 114, 0)');
+          sunCorona.addColorStop(0, 'rgba(255, 253, 248, 0.85)');
+          sunCorona.addColorStop(0.4, 'rgba(244, 190, 136, 0.25)');
+          sunCorona.addColorStop(1, 'rgba(245, 242, 236, 0)');
         }
         ctx.fillStyle = sunCorona;
         ctx.fillRect(0, 0, w, h);
 
         ctx.beginPath();
-        ctx.arc(sunX, sunY, isDark ? 34 : 44 * sunPulse, 0, Math.PI * 2);
-        ctx.fillStyle = isDark ? '#eef2fb' : '#fff9ea';
+        ctx.arc(sunX, sunY, isDark ? 30 : 38 * sunPulse, 0, Math.PI * 2);
+        ctx.fillStyle = isDark ? 'rgba(244, 241, 234, 0.88)' : 'rgba(255, 253, 248, 0.92)';
         ctx.fill();
         if (isDark) {
           ctx.beginPath();
-          ctx.arc(sunX + 12, sunY - 6, 31, 0, Math.PI * 2);
-          ctx.fillStyle = '#141b2d';
+          ctx.arc(sunX + 11, sunY - 5, 27, 0, Math.PI * 2);
+          ctx.fillStyle = '#0b0c0f';
           ctx.fill();
         }
 
-        // 3. Four Parallax Alto's-Odyssey Desert Mountain & Dune Layers
+        // 3. Four Parallax Misty Sage & Warm Stone Horizon Layers (Exact Eternal + Nolla Palette)
         const tension = state.pulseBpm ? Math.max(0.25, Math.min(1.4, (state.pulseBpm - 58) / 28)) : 0.45;
         const layers = isDark
           ? [
-              { y: 0.62, amp: 58, freq: 0.0022, spd: 0.10, col: '#222235', ridge: true },
-              { y: 0.70, amp: 44, freq: 0.0031, spd: 0.24, col: '#1c1b2c', ridge: true },
-              { y: 0.78, amp: 32, freq: 0.0040, spd: 0.50, col: '#161523', ridge: false },
-              { y: 0.86, amp: 22, freq: 0.0052, spd: 0.92, col: '#0f0e18', ridge: false },
+              { y: 0.64, amp: 52, freq: 0.0022, spd: 0.10, col: 'rgba(130, 181, 161, 0.08)', ridge: true },
+              { y: 0.72, amp: 38, freq: 0.0031, spd: 0.24, col: 'rgba(130, 181, 161, 0.11)', ridge: true },
+              { y: 0.80, amp: 28, freq: 0.0040, spd: 0.50, col: 'rgba(24, 28, 32, 0.82)', ridge: false },
+              { y: 0.88, amp: 18, freq: 0.0052, spd: 0.92, col: 'rgba(15, 17, 21, 0.94)', ridge: false },
             ]
           : [
-              { y: 0.61, amp: 62, freq: 0.0022, spd: 0.10, col: 'rgba(182, 128, 116, 0.58)', ridge: true },
-              { y: 0.69, amp: 46, freq: 0.0031, spd: 0.24, col: 'rgba(154, 100, 92, 0.72)', ridge: true },
-              { y: 0.78, amp: 32, freq: 0.0040, spd: 0.50, col: 'rgba(116, 72, 68, 0.84)', ridge: false },
-              { y: 0.86, amp: 22, freq: 0.0052, spd: 0.92, col: '#4a2f32', ridge: false },
+              { y: 0.64, amp: 52, freq: 0.0022, spd: 0.10, col: 'rgba(103, 151, 132, 0.12)', ridge: true },
+              { y: 0.72, amp: 38, freq: 0.0031, spd: 0.24, col: 'rgba(103, 151, 132, 0.18)', ridge: true },
+              { y: 0.80, amp: 28, freq: 0.0040, spd: 0.50, col: 'rgba(136, 168, 155, 0.28)', ridge: false },
+              { y: 0.88, amp: 18, freq: 0.0052, spd: 0.92, col: 'rgba(98, 128, 118, 0.34)', ridge: false },
             ];
         for (let li = 0; li < layers.length; li++) {
           const L = layers[li];
@@ -1853,8 +1856,10 @@
             ctx.save();
             const topY = r.y - r.radius;
             const botY = r.y + r.radius;
-            const stoneCol = isDark ? '#2a283d' : '#573b3c';
-            const glowCol = r.cleared ? 'rgba(116, 208, 174, 0.95)' : 'rgba(255, 212, 146, 0.95)';
+            const stoneCol = isDark ? '#252930' : '#3a4240';
+            const glowCol = r.cleared
+              ? (isDark ? 'rgba(130, 181, 161, 0.95)' : 'rgba(84, 142, 120, 0.95)')
+              : (isDark ? 'rgba(236, 192, 146, 0.95)' : 'rgba(220, 114, 92, 0.95)');
 
             // Luminous portal beam inside gate
             const pg = ctx.createLinearGradient(r.x - 14, r.y, r.x + 14, r.y);
