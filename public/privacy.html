@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseDrift — Camera Consent &amp; Data Handling</title>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,300&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      background: #f6f4f0;
+      color: #171716;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 48px 24px 64px;
+      line-height: 1.65;
+    }
+    a { color: #171716; }
+    h1 { font-family: 'Newsreader', Georgia, serif; font-size: 38px; font-weight: 400; margin: 18px 0 12px; }
+    h2 { font-size: 16px; font-weight: 600; margin: 28px 0 8px; }
+    p, li { color: #57554f; font-size: 14.5px; }
+    ul { padding-left: 20px; }
+    footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid rgba(23,23,22,0.1); font-size: 12px; color: #8b877f; }
+  </style>
+</head>
+<body>
+  <a href="/">← Back to PulseDrift</a>
+  <h1>Camera Consent &amp; Data Handling</h1>
+  <p>PulseDrift is a non-medical, hands-free interactive breathing game built on the Presage SmartSpectra Node.js SDK (<code>@smartspectra/node-sdk</code>).</p>
+
+  <h2>1. Explicit Camera Consent</h2>
+  <p>PulseDrift never activates your camera automatically. Capture begins only after you explicitly check the consent box in the Camera Consent modal and click <strong>Enable Live Camera</strong>.</p>
+
+  <h2>2. Zero Storage &amp; Zero Retention</h2>
+  <ul>
+    <li>No raw camera frames, screenshots, or video recordings are ever written to disk or uploaded to a database.</li>
+    <li>Decoded SmartSpectra metrics (breathing rate, breathing trace, pulse rate, HRV, blinking, and expressions) exist strictly in temporary RAM for the active session.</li>
+    <li>Clicking <strong>Stop &amp; Wipe</strong> immediately halts camera capture, tears down the SmartSpectra SDK instance, and clears all in-memory telemetry.</li>
+  </ul>
+
+  <h2>3. Presage SmartSpectra SDK Telemetry</h2>
+  <p>PulseDrift initializes <code>SmartSpectraSDK</code> with <code>enableTelemetry: false</code> by default. Users may optionally opt into SDK diagnostic telemetry via the Consent modal checkbox; per Presage documentation, diagnostic telemetry never includes raw camera frames or measured vitals.</p>
+
+  <h2>4. Optional SmartSpectra AI Insights &amp; Local Voice Guide</h2>
+  <ul>
+    <li><strong>SmartSpectra LLM Insights:</strong> Only when you click <em>Ask Calm Guide</em> during a live session does PulseDrift call <code>sdk.requestInsight()</code> on Presage's built-in SDK insight engine.</li>
+    <li><strong>Local Voice Guide:</strong> Spoken breathing cues use your browser's built-in on-device <code>SpeechSynthesis</code> API — no microphone is accessed and no voice audio is recorded or sent anywhere.</li>
+    <li><strong>Non-medical disclaimer:</strong> PulseDrift is strictly an interactive relaxation game and accessibility demo — not a medical device and not intended to diagnose, treat, cure, or prevent any condition.</li>
+  </ul>
+
+  <footer>© 2026 PulseDrift</footer>
+</body>
+</html>

@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseDrift — Drift with your breath</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --bg-elevated: rgba(255, 255, 255, 0.64);
+      --bg-card: rgba(255, 255, 255, 0.86);
+      --bg-card-solid: #ffffff;
+      --ink: #161615;
+      --ink-soft: #59564f;
+      --ink-muted: #908c83;
+      --hairline: rgba(22, 22, 21, 0.075);
+      --hairline-strong: rgba(22, 22, 21, 0.14);
+      --pill-bg: #161615;
+      --pill-ink: #f6f3ee;
+      --accent-coral: #dd7761;
+      --accent-peach: #e8b07d;
+      --accent-sage: #6c9b89;
+      --accent-sky: #5e84a8;
+      --shadow-card: 0 20px 55px -26px rgba(22, 22, 21, 0.14), 0 1px 2px rgba(22, 22, 21, 0.035);
+      --shadow-stage: 0 38px 100px -34px rgba(22, 22, 21, 0.2), 0 0 0 1px rgba(22, 22, 21, 0.065);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c0d10;
+      --bg-elevated: rgba(20, 21, 26, 0.66);
+      --bg-card: rgba(22, 23, 29, 0.8);
+      --bg-card-solid: #15161c;
+      --ink: #f4f1ea;
+      --ink-soft: #b2afa6;
+      --ink-muted: #75726b;
+      --hairline: rgba(244, 241, 234, 0.075);
+      --hairline-strong: rgba(244, 241, 234, 0.15);
+      --pill-bg: #f4f1ea;
+      --pill-ink: #0c0d10;
+      --accent-coral: #e78a75;
+      --accent-peach: #ecc092;
+      --accent-sage: #84b6a3;
+      --accent-sky: #8ab0d1;
+      --shadow-card: 0 26px 64px -26px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.055);
+      --shadow-stage: 0 46px 115px -32px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.075);
+    }
+
+    [data-contrast="high"] {
+      --hairline: rgba(22, 22, 21, 0.34);
+      --hairline-strong: rgba(22, 22, 21, 0.6);
+      --ink-soft: var(--ink);
+    }
+    [data-theme="dark"][data-contrast="high"] {
+      --hairline: rgba(244, 241, 234, 0.34);
+      --hairline-strong: rgba(244, 241, 234, 0.62);
+      --ink-soft: var(--ink);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.5s var(--ease), color 0.35s var(--ease);
+    }
+
+    /* Living Eternal-style diffused aura + velvety subtle film grain */
+    #aura-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* Navigation — Eternal minimal spacing */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 26px 0 18px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #fff5eb 0%, var(--accent-peach) 36%, var(--accent-coral) 74%, var(--accent-sage) 100%);
+      box-shadow: 0 4px 16px rgba(221, 119, 97, 0.34);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: color 0.2s ease;
+    }
+    .nav-links a:hover { color: var(--ink); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .eternal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 6px 6px 20px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease), border-color 0.25s ease;
+    }
+    .eternal-pill:hover {
+      transform: translateY(-1.5px);
+      box-shadow: var(--shadow-card);
+    }
+    .eternal-pill .arrow-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--pill-bg);
+      color: var(--pill-ink);
+      display: grid;
+      place-items: center;
+      transition: transform 0.28s var(--ease);
+    }
+    .eternal-pill:hover .arrow-dot { transform: translateX(2px); }
+
+    .eternal-pill.primary {
+      background: var(--pill-bg);
+      color: var(--pill-ink);
+      border-color: transparent;
+    }
+    .eternal-pill.primary .arrow-dot {
+      background: var(--pill-ink);
+      color: var(--pill-bg);
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.25s var(--ease);
+    }
+    .icon-btn:hover { transform: translateY(-1px); }
+
+    /* Hero with Eternal editorial flanking side-notes */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 165px 1fr 165px;
+      align-items: center;
+      gap: 20px;
+      padding: 40px 0 32px;
+    }
+    .side-note {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--ink-soft);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+    .side-note em {
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 15px;
+      color: var(--ink);
+    }
+    .side-note.right { text-align: right; }
+
+    .hero {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .hero h1 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(2.9rem, 5.8vw, 4.65rem);
+      line-height: 1.01;
+      letter-spacing: -0.032em;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+    .hero h1 em {
+      font-style: italic;
+      font-weight: 300;
+    }
+    .hero p {
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: var(--ink-soft);
+      max-width: 520px;
+      margin: 0 auto 26px;
+    }
+    .hero-ctas {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Stage Card — serene framing */
+    .stage-wrap {
+      position: relative;
+      margin: 10px 0 30px;
+    }
+    .stage-card {
+      position: relative;
+      border-radius: 30px;
+      overflow: hidden;
+      background: var(--bg-card);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: var(--shadow-stage);
+      border: 1px solid var(--hairline);
+    }
+    .stage-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 22px;
+      border-bottom: 1px solid var(--hairline);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+    .status-dot.live {
+      background: var(--accent-sage);
+      box-shadow: 0 0 0 5px rgba(108, 155, 137, 0.22);
+    }
+    .status-dot.preview {
+      background: var(--accent-coral);
+      box-shadow: 0 0 0 5px rgba(221, 119, 97, 0.22);
+    }
+
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.22s var(--ease);
+    }
+    .mini-btn:hover, .mini-btn.active {
+      color: var(--ink);
+      background: var(--bg-card-solid);
+      border-color: var(--hairline-strong);
+    }
+    .mini-btn.danger {
+      color: #c25544;
+      border-color: rgba(194, 85, 68, 0.28);
+    }
+    .mini-btn.danger:hover {
+      background: rgba(194, 85, 68, 0.1);
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 480px;
+      overflow: hidden;
+    }
+    #horizon-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .breath-cue {
+      position: absolute;
+      top: 24px;
+      left: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .breath-cue-label {
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-size: 27px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .breath-cue-sub {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    .score-float {
+      position: absolute;
+      top: 22px;
+      right: 24px;
+      padding: 11px 18px;
+      border-radius: 18px;
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .score-col { display: flex; flex-direction: column; gap: 1px; }
+    .score-col span:first-child {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+    }
+    .score-col strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .cam-pip {
+      position: absolute;
+      bottom: 18px;
+      right: 22px;
+      width: 128px;
+      height: 90px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--hairline-strong);
+      background: #141413;
+      box-shadow: var(--shadow-card);
+      display: none;
+    }
+    .cam-pip.visible { display: block; }
+    .cam-pip video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    .cam-pip-tag {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8.5px;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(12, 13, 16, 0.72);
+      color: #f4f1ea;
+    }
+
+    /* Nolla-inspired Floating Frosted Sparkline Cards */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .nolla-card {
+      border-radius: 22px;
+      padding: 20px 22px;
+      background: var(--bg-card);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 164px;
+      transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+    }
+    .nolla-card:hover {
+      transform: translateY(-3px);
+    }
+    .nolla-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+    .nolla-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--pill-ink);
+      letter-spacing: 0.02em;
+    }
+    .nolla-value {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 36px;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin: 4px 0 2px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .nolla-value small {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+    .spark-wrap {
+      position: relative;
+      height: 44px;
+      margin: 4px 0;
+    }
+    .sparkline {
+      width: 100%;
+      height: 44px;
+      overflow: visible;
+    }
+    .nolla-foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+      padding-top: 6px;
+      border-top: 1px solid var(--hairline);
+    }
+    .nolla-foot strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Calm AI Guide & Voice Reflection Card — Eternal + Nolla frosted minimalism */
+    .guide-card {
+      margin-top: 18px;
+      border-radius: 24px;
+      padding: 22px 26px;
+      background: var(--bg-card);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .guide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .guide-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .guide-orb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff5eb, var(--accent-coral) 62%, var(--accent-sage));
+      box-shadow: 0 0 14px rgba(221, 119, 97, 0.35);
+      transition: transform 0.4s var(--ease);
+    }
+    .guide-orb.speaking {
+      animation: speakPulse 1.1s ease-in-out infinite;
+    }
+    @keyframes speakPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(221, 119, 97, 0.35); }
+      50% { transform: scale(1.28); box-shadow: 0 0 24px rgba(108, 155, 137, 0.55); }
+    }
+    .guide-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 21px;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+    }
+    .guide-quote {
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-size: 18px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .guide-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .guide-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .guide-chips {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    /* Post-Session Summary Strip */
+    .summary-strip {
+      margin-top: 18px;
+      border-radius: 22px;
+      padding: 20px 26px;
+      background: var(--bg-card);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--hairline-strong);
+      box-shadow: var(--shadow-card);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .summary-strip.visible { display: flex; }
+    .summary-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 22px;
+      font-weight: 400;
+    }
+    .summary-stats {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .summary-stat span {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+    .summary-stat strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    /* Editorial Sections */
+    .section {
+      padding: 76px 0 24px;
+    }
+    .section-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: clamp(2rem, 3.6vw, 2.95rem);
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+    }
+    .section-desc {
+      font-size: 15px;
+      color: var(--ink-soft);
+      max-width: 560px;
+      line-height: 1.65;
+      margin-bottom: 32px;
+    }
+
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .editorial-card {
+      border-radius: 24px;
+      padding: 28px 26px;
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: transform 0.35s var(--ease);
+    }
+    .editorial-card:hover { transform: translateY(-3px); }
+    .editorial-num {
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-size: 28px;
+      color: var(--accent-coral);
+    }
+    .editorial-card h3 {
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .editorial-card p {
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: var(--ink-soft);
+    }
+
+    .privacy-banner {
+      border-radius: 26px;
+      padding: 34px 36px;
+      background: var(--bg-card);
+      backdrop-filter: blur(22px);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-card);
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .privacy-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .privacy-list li {
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      line-height: 1.55;
+    }
+    .privacy-list li::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-sage);
+      margin-top: 7px;
+      flex-shrink: 0;
+    }
+
+    /* Consent Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 13, 16, 0.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      border-radius: 28px;
+      background: var(--bg-card-solid);
+      color: var(--ink);
+      border: 1px solid var(--hairline-strong);
+      box-shadow: 0 40px 100px -24px rgba(0, 0, 0, 0.36);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .modal h2 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 30px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+    .modal p {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--ink-soft);
+    }
+    .consent-box {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .consent-row input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--ink);
+      width: 15px;
+      height: 15px;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-group label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .field-group input {
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 84px;
+      padding: 32px 0 42px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .footer-links a {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      text-decoration: none;
+    }
+    .footer-links a:hover { color: var(--ink); }
+    .footer-note {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      max-width: 600px;
+      line-height: 1.55;
+    }
+    .footer-year {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid { grid-template-columns: 1fr; padding: 28px 0 22px; }
+      .side-note { display: none; }
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .three-col, .privacy-banner { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .shell { padding: 0 18px; }
+      .metrics-grid { grid-template-columns: 1fr; }
+      .canvas-box { height: 370px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="aura-canvas" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="shell">
+    <nav>
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        PULSEDRIFT
+      </a>
+      <div class="nav-links">
+        <a href="#experience">Experience</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#privacy">Consent &amp; Privacy</a>
+      </div>
+      <div class="nav-actions">
+        <button class="eternal-pill" id="open-consent-nav" type="button">
+          Begin Session
+          <span class="arrow-dot" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
+          </span>
+        </button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark and light mode" title="Toggle Light / Dark mode">
+          <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <header class="hero-grid" id="top">
+      <div class="side-note">
+        Driven by <em>your</em><br />breath, pulse,<br />and gaze
+      </div>
+      <div class="hero">
+        <h1>Drift with <em>your</em> breath.</h1>
+        <p>A hands-free, bio-reactive horizon experience powered by Presage SmartSpectra. Slow your breathing to guide the light, steady your pulse to calm the sea, and blink to shield.</p>
+        <div class="hero-ctas">
+          <button class="eternal-pill primary" id="open-consent-hero" type="button">
+            Start Live Camera
+            <span class="arrow-dot" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
+            </span>
+          </button>
+          <button class="eternal-pill" id="start-preview-hero" type="button">
+            Try Guided Preview
+            <span class="arrow-dot" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+      <div class="side-note right">
+        Zero storage,<br /><em>RAM-only</em><br />local sensing
+      </div>
+    </header>
+
+    <main id="experience">
+      <section class="stage-wrap">
+        <div class="stage-card">
+          <div class="stage-topbar">
+            <div class="status-group">
+              <span class="status-dot" id="status-dot"></span>
+              <span id="status-text">Camera off — awaiting explicit consent</span>
+            </div>
+            <div class="stage-controls">
+              <button class="mini-btn" id="btn-voice" type="button" title="Toggle calm spoken voice guide">Voice: Off</button>
+              <button class="mini-btn" id="btn-audio" type="button" title="Toggle soft harmonic chimes">Chimes: Off</button>
+              <button class="mini-btn" id="btn-contrast" type="button" title="High-contrast accessibility mode">High Contrast</button>
+              <button class="mini-btn" id="btn-motion" type="button" title="Reduced motion accessibility mode">Reduced Motion</button>
+              <button class="mini-btn danger" id="btn-stop-wipe" type="button" style="display:none">Stop &amp; Wipe</button>
+            </div>
+          </div>
+
+          <div class="canvas-box">
+            <canvas id="horizon-canvas"></canvas>
+
+            <div class="breath-cue">
+              <div class="breath-cue-label" id="cue-label">Inhale gently</div>
+              <div class="breath-cue-sub" id="cue-sub">Begin with Live Camera or Guided Preview</div>
+            </div>
+
+            <div class="score-float" aria-live="polite">
+              <div class="score-col">
+                <span>Rings</span>
+                <strong id="hud-rings">0</strong>
+              </div>
+              <div class="score-col">
+                <span>Streak</span>
+                <strong id="hud-streak">1.0×</strong>
+              </div>
+              <div class="score-col">
+                <span>Shield</span>
+                <strong id="hud-shield">Ready</strong>
+              </div>
+            </div>
+
+            <div class="cam-pip" id="cam-pip">
+              <video id="webcam-video" autoplay playsinline muted></video>
+              <span class="cam-pip-tag">RAM-ONLY</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nolla-style Floating Frosted Sparkline Cards -->
+        <div class="metrics-grid">
+          <div class="nolla-card">
+            <div class="nolla-head">
+              <span>Calm Harmony</span>
+              <span class="nolla-chip" id="harmony-chip">— / 100</span>
+            </div>
+            <div class="nolla-value"><span id="val-harmony">—</span><small>score</small></div>
+            <div class="spark-wrap">
+              <svg class="sparkline" viewBox="0 0 220 44" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="grad-harmony" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--accent-sky)" stop-opacity="0.34" />
+                    <stop offset="100%" stop-color="var(--accent-sky)" stop-opacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <path id="spark-harmony-area" d="" fill="url(#grad-harmony)" />
+                <path id="spark-harmony-line" d="" fill="none" stroke="var(--accent-sky)" stroke-width="2.2" stroke-linecap="round" />
+                <circle id="spark-harmony-dot" cx="0" cy="0" r="3.5" opacity="0" fill="var(--pill-bg)" stroke="var(--bg-card-solid)" stroke-width="1.5" />
+              </svg>
+            </div>
+            <div class="nolla-foot">
+              <span>First scan <strong id="first-harmony">—</strong></span>
+              <span>Live <strong id="live-harmony">—</strong></span>
+            </div>
+          </div>
+
+          <div class="nolla-card">
+            <div class="nolla-head">
+              <span>Breathing Pace</span>
+              <span class="nolla-chip" id="breath-chip">Standby</span>
+            </div>
+            <div class="nolla-value"><span id="val-breath">—</span><small>br/min</small></div>
+            <div class="spark-wrap">
+              <svg class="sparkline" viewBox="0 0 220 44" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="grad-breath" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--accent-sage)" stop-opacity="0.34" />
+                    <stop offset="100%" stop-color="var(--accent-sage)" stop-opacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <path id="spark-breath-area" d="" fill="url(#grad-breath)" />
+                <path id="spark-breath-line" d="" fill="none" stroke="var(--accent-sage)" stroke-width="2.2" stroke-linecap="round" />
+                <circle id="spark-breath-dot" cx="0" cy="0" r="3.5" opacity="0" fill="var(--pill-bg)" stroke="var(--bg-card-solid)" stroke-width="1.5" />
+              </svg>
+            </div>
+            <div class="nolla-foot">
+              <span>Guides altitude</span>
+              <span id="breath-conf">Conf: —</span>
+            </div>
+          </div>
+
+          <div class="nolla-card">
+            <div class="nolla-head">
+              <span>Pulse &amp; HRV</span>
+              <span class="nolla-chip" id="pulse-chip">Standby</span>
+            </div>
+            <div class="nolla-value"><span id="val-pulse">—</span><small>bpm</small></div>
+            <div class="spark-wrap">
+              <svg class="sparkline" viewBox="0 0 220 44" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="grad-pulse" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--accent-coral)" stop-opacity="0.34" />
+                    <stop offset="100%" stop-color="var(--accent-coral)" stop-opacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <path id="spark-pulse-area" d="" fill="url(#grad-pulse)" />
+                <path id="spark-pulse-line" d="" fill="none" stroke="var(--accent-coral)" stroke-width="2.2" stroke-linecap="round" />
+                <circle id="spark-pulse-dot" cx="0" cy="0" r="3.5" opacity="0" fill="var(--pill-bg)" stroke="var(--bg-card-solid)" stroke-width="1.5" />
+              </svg>
+            </div>
+            <div class="nolla-foot">
+              <span>Calms sea swell</span>
+              <span id="val-hrv">HRV: — ms</span>
+            </div>
+          </div>
+
+          <div class="nolla-card">
+            <div class="nolla-head">
+              <span>Hands-Free Control</span>
+              <span class="nolla-chip" id="expr-chip">Ready</span>
+            </div>
+            <div class="nolla-value" style="font-size:26px; margin-top:8px"><span id="val-expr">Zero hands</span></div>
+            <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.5; margin:4px 0 8px">
+              <strong>Blink</strong> raises a 4s luminous shield.<br />
+              <strong>Smile</strong> gently widens upcoming rings.
+            </p>
+            <div class="nolla-foot">
+              <span>Expression input</span>
+              <span id="validation-hint">Camera off</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calm Voice & SmartSpectra AI Reflection Card -->
+        <div class="guide-card">
+          <div class="guide-top">
+            <div class="guide-title-wrap">
+              <span class="guide-orb" id="guide-orb" aria-hidden="true"></span>
+              <span class="guide-title">Calm Voice &amp; SmartSpectra Insight</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="nolla-chip" id="insight-source">SmartSpectra SDK</span>
+              <button class="mini-btn" id="btn-speak-insight" type="button" title="Read reflection aloud">Speak Aloud</button>
+            </div>
+          </div>
+          <p class="guide-quote" id="insight-text">“Turn on Voice for gentle spoken breathing cues, or ask SmartSpectra for a live reflection on your current rhythm.”</p>
+          <div class="guide-row">
+            <input class="guide-input" id="insight-input" type="text" placeholder="Ask Calm Guide (e.g., How is my breathing pace right now?)" />
+            <button class="eternal-pill primary" id="btn-ask-insight" type="button">
+              Ask Calm Guide
+              <span class="arrow-dot" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
+              </span>
+            </button>
+          </div>
+          <div class="guide-chips">
+            <button class="mini-btn insight-preset" type="button" data-q="How is my breathing rhythm right now?">How is my breathing?</button>
+            <button class="mini-btn insight-preset" type="button" data-q="Give me a calm 20-second pacing cue based on my pulse.">20-second calm reset</button>
+            <button class="mini-btn insight-preset" type="button" data-q="How can I make my breath smoother for the horizon rings?">Smoother breath tip</button>
+          </div>
+        </div>
+
+        <!-- Post-Session Reflection Strip (appears cleanly after Stop & Wipe) -->
+        <div class="summary-strip" id="summary-strip">
+          <div>
+            <div class="summary-title">Session wiped — memory cleared.</div>
+            <div style="font-size:12.5px; color:var(--ink-soft)">Your camera is off and all temporary telemetry was discarded.</div>
+          </div>
+          <div class="summary-stats">
+            <div class="summary-stat"><span>Rings Cleared</span><strong id="sum-rings">0</strong></div>
+            <div class="summary-stat"><span>Harmony Shift</span><strong id="sum-harmony">—</strong></div>
+            <div class="summary-stat"><span>Avg Breath</span><strong id="sum-breath">—</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="how-it-works">
+        <div class="section-eyebrow">01 / Three Live Signals</div>
+        <h2 class="section-title">Designed for calm, playable without hands.</h2>
+        <p class="section-desc">PulseDrift connects three real-time Presage SmartSpectra signals directly to horizon physics — crafted for everyday relaxation and accessible zero-touch interaction.</p>
+        <div class="three-col">
+          <article class="editorial-card">
+            <div class="editorial-num">01</div>
+            <h3>Breathing steers your altitude</h3>
+            <p>SmartSpectra's chest breathing trace (<code>upperTrace</code> &amp; <code>breathing.rate</code>) lifts the luminous orb on each inhale and glides it smoothly down on each exhale through light rings.</p>
+          </article>
+          <article class="editorial-card">
+            <div class="editorial-num">02</div>
+            <h3>Pulse steadiness calms the horizon</h3>
+            <p>As your live pulse (<code>cardio.pulse.rate</code>) and HRV settle into an even cadence, ocean ripples soften, the diffused aura blooms, and your streak multiplier rises.</p>
+          </article>
+          <article class="editorial-card">
+            <div class="editorial-num">03</div>
+            <h3>Blink &amp; smile for zero-hands play</h3>
+            <p>Facial blinking and expressions (<code>face.blinking</code>, <code>face.expression</code>) raise a gentle shield or widen rings — letting anyone play without touching a keyboard or mouse.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="privacy">
+        <div class="section-eyebrow">02 / Consent &amp; Data Handling</div>
+        <div class="privacy-banner">
+          <div>
+            <h2 class="section-title">Your camera, strictly on your terms.</h2>
+            <p class="section-desc" style="margin-bottom:0">No camera frame is ever captured until you explicitly confirm consent. PulseDrift is a non-medical interactive wellbeing experience — it never diagnoses, treats, or stores biometric data.</p>
+          </div>
+          <ul class="privacy-list">
+            <li><strong>Explicit opt-in only:</strong> Camera starts solely after you check the consent box and stops immediately on <em>Stop &amp; Wipe</em>.</li>
+            <li><strong>Zero retention:</strong> Raw camera frames and decoded signals live only in temporary RAM and are never written to disk or any database.</li>
+            <li><strong>Telemetry control:</strong> SmartSpectra SDK telemetry defaults to <code>false</code> (off) — you control whether session diagnostics are shared.</li>
+            <li><strong>Optional AI &amp; local voice:</strong> On-demand reflections use SmartSpectra's built-in <code>requestInsight()</code>; spoken cues run 100% locally in your browser with zero microphone recording.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-links">
+        <a href="#experience">Experience</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="/privacy">Privacy &amp; Consent Policy</a>
+      </div>
+      <p class="footer-note">Powered locally by Presage SmartSpectra SDK (<code>@smartspectra/node-sdk</code>). PulseDrift is an interactive game and everyday relaxation tool — not a medical device and not intended for diagnosis or treatment.</p>
+      <div class="footer-year">© 2026 PulseDrift</div>
+    </footer>
+  </div>
+
+  <!-- Explicit Camera Consent Modal -->
+  <div class="modal-backdrop" id="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+    <div class="modal">
+      <h2 id="consent-title">Camera consent &amp; privacy</h2>
+      <p>Before enabling your camera, review how PulseDrift handles live signals via the local Presage SmartSpectra SDK:</p>
+
+      <div class="consent-box">
+        <label class="consent-row">
+          <input type="checkbox" id="chk-consent" />
+          <span><strong>I consent to live camera sensing</strong> for breathing pace, pulse rate, HRV, and blinking/expressions. No video or metrics are saved to disk, and I can stop &amp; wipe immediately at any time.</span>
+        </label>
+        <label class="consent-row">
+          <input type="checkbox" id="chk-telemetry" />
+          <span>Optional: Enable Presage SmartSpectra SDK diagnostic telemetry (<code>enableTelemetry</code> — defaults to <strong>off</strong>; never includes raw video or vitals).</span>
+        </label>
+      </div>
+
+      <div class="field-group">
+        <label for="input-apikey">SmartSpectra API Key (optional if set in .env)</label>
+        <input type="password" id="input-apikey" placeholder="Loaded from .env or paste key for this session only" autocomplete="off" />
+      </div>
+
+      <div class="modal-actions">
+        <button class="mini-btn" id="close-modal" type="button">Cancel</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="mini-btn" id="modal-preview" type="button">Guided Preview</button>
+          <button class="eternal-pill primary" id="modal-start-live" type="button" disabled style="opacity:0.45; cursor:not-allowed">
+            Enable Live Camera
+            <span class="arrow-dot" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="capture-canvas" width="320" height="240" style="display:none"></canvas>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const iconMoon = document.getElementById('icon-moon');
+      const iconSun = document.getElementById('icon-sun');
+      let reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let audioEnabled = false;
+      let audioCtx = null;
+
+      function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        iconMoon.style.display = theme === 'light' ? 'block' : 'none';
+        iconSun.style.display = theme === 'dark' ? 'block' : 'none';
+      }
+      themeBtn.addEventListener('click', () => {
+        applyTheme(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+      });
+
+      const btnContrast = document.getElementById('btn-contrast');
+      btnContrast.addEventListener('click', () => {
+        const next = root.getAttribute('data-contrast') === 'high' ? 'normal' : 'high';
+        root.setAttribute('data-contrast', next);
+        btnContrast.classList.toggle('active', next === 'high');
+      });
+
+      const btnMotion = document.getElementById('btn-motion');
+      btnMotion.classList.toggle('active', reducedMotion);
+      btnMotion.addEventListener('click', () => {
+        reducedMotion = !reducedMotion;
+        btnMotion.classList.toggle('active', reducedMotion);
+      });
+
+      const btnAudio = document.getElementById('btn-audio');
+      btnAudio.addEventListener('click', () => {
+        audioEnabled = !audioEnabled;
+        btnAudio.textContent = audioEnabled ? 'Chimes: On' : 'Chimes: Off';
+        btnAudio.classList.toggle('active', audioEnabled);
+        if (audioEnabled && !audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+      });
+
+      // ---------- Local Siri-like Calm Voice Guide (Web Speech API, zero mic, zero external keys) ----------
+      let voiceEnabled = false;
+      let lastSpokenPhase = '';
+      let lastSpokenAt = 0;
+      const btnVoice = document.getElementById('btn-voice');
+      const guideOrb = document.getElementById('guide-orb');
+
+      function pickCalmVoice() {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices();
+        return (
+          voices.find((v) => /samantha|aria|serena|natural|google us english/i.test(v.name) && /en/i.test(v.lang)) ||
+          voices.find((v) => /en/i.test(v.lang)) ||
+          null
+        );
+      }
+
+      function speakCalm(text, force = false) {
+        if (!('speechSynthesis' in window)) return;
+        if (!voiceEnabled && !force) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          const v = pickCalmVoice();
+          if (v) utter.voice = v;
+          utter.rate = 0.9;
+          utter.pitch = 0.98;
+          utter.volume = 0.85;
+          utter.onstart = () => guideOrb.classList.add('speaking');
+          utter.onend = () => guideOrb.classList.remove('speaking');
+          utter.onerror = () => guideOrb.classList.remove('speaking');
+          window.speechSynthesis.speak(utter);
+        } catch {}
+      }
+
+      btnVoice.addEventListener('click', () => {
+        voiceEnabled = !voiceEnabled;
+        btnVoice.textContent = voiceEnabled ? 'Voice: On' : 'Voice: Off';
+        btnVoice.classList.toggle('active', voiceEnabled);
+        if (voiceEnabled) {
+          speakCalm('Calm voice guide enabled. Breathe slowly and let the horizon follow you.', true);
+        } else if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          guideOrb.classList.remove('speaking');
+        }
+      });
+
+      function playChime(freq = 528) {
+        if (!audioEnabled || !audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.075, audioCtx.currentTime + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.95);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 1.0);
+        } catch {}
+      }
+
+      const state = {
+        mode: 'idle',
+        breathWave: 0,
+        breathRate: null,
+        pulseBpm: null,
+        hrvRmssd: null,
+        harmony: null,
+        firstHarmony: null,
+        shieldUntil: 0,
+        ringBonusUntil: 0,
+        ringsCleared: 0,
+        streak: 1.0,
+        historyHarmony: [],
+        historyBreath: [],
+        historyPulse: [],
+        trail: [],
+        orbY: 0.46,
+        rings: [],
+        t: 0,
+      };
+
+      // True Nolla curved auto-scaled sparkline with live tip dot
+      function renderSparkline(lineId, areaId, dotId, values) {
+        const lineEl = document.getElementById(lineId);
+        const areaEl = document.getElementById(areaId);
+        const dotEl = document.getElementById(dotId);
+        if (!values.length) {
+          lineEl.setAttribute('d', '');
+          areaEl.setAttribute('d', '');
+          dotEl.setAttribute('opacity', '0');
+          return;
+        }
+        const w = 220, h = 42, padY = 6;
+        const minV = Math.min(...values);
+        const maxV = Math.max(...values);
+        const span = Math.max(1.8, (maxV - minV) * 1.45);
+        const center = (minV + maxV) / 2;
+        const lo = center - span / 2;
+        const hi = center + span / 2;
+
+        const pts = values.map((v, i) => {
+          const x = values.length === 1 ? w : (i / (values.length - 1)) * (w - 4) + 2;
+          const norm = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+          const y = h - padY - norm * (h - padY * 2);
+          return [x, y];
+        });
+
+        let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+        for (let i = 1; i < pts.length; i++) {
+          const xc = (pts[i - 1][0] + pts[i][0]) / 2;
+          const yc = (pts[i - 1][1] + pts[i][1]) / 2;
+          d += ` Q ${pts[i - 1][0].toFixed(1)} ${pts[i - 1][1].toFixed(1)} ${xc.toFixed(1)} ${yc.toFixed(1)}`;
+        }
+        const last = pts[pts.length - 1];
+        d += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+        lineEl.setAttribute('d', d);
+        areaEl.setAttribute('d', `${d} L ${last[0].toFixed(1)} ${h} L ${pts[0][0].toFixed(1)} ${h} Z`);
+        dotEl.setAttribute('cx', last[0].toFixed(1));
+        dotEl.setAttribute('cy', last[1].toFixed(1));
+        dotEl.setAttribute('opacity', '1');
+      }
+
+      function computeHarmony(breathRate, pulseBpm) {
+        const b = breathRate || 11;
+        const p = pulseBpm || 70;
+        const bScore = Math.max(0, 100 - Math.abs(b - 7.5) * 6.0);
+        const pScore = Math.max(0, 100 - Math.abs(p - 65) * 2.0);
+        return Math.round(Math.max(20, Math.min(99, bScore * 0.56 + pScore * 0.44)));
+      }
+
+      function pushSignal(sig, sourceLabel) {
+        if (typeof sig.breathingWave === 'number') {
+          state.breathWave = Math.max(-1, Math.min(1, sig.breathingWave));
+        }
+        if (typeof sig.breathingRate === 'number') {
+          state.breathRate = sig.breathingRate;
+          state.historyBreath.push(sig.breathingRate);
+          if (state.historyBreath.length > 26) state.historyBreath.shift();
+          document.getElementById('val-breath').textContent = sig.breathingRate.toFixed(1);
+          document.getElementById('breath-chip').textContent = sig.breathingStable ? 'Stable' : sourceLabel;
+          document.getElementById('breath-conf').textContent =
+            typeof sig.breathingConfidence === 'number' ? `Conf: ${sig.breathingConfidence}%` : 'Live wave';
+          renderSparkline('spark-breath-line', 'spark-breath-area', 'spark-breath-dot', state.historyBreath);
+        }
+        if (typeof sig.pulseBpm === 'number') {
+          state.pulseBpm = sig.pulseBpm;
+          state.historyPulse.push(sig.pulseBpm);
+          if (state.historyPulse.length > 26) state.historyPulse.shift();
+          document.getElementById('val-pulse').textContent = Math.round(sig.pulseBpm);
+          document.getElementById('pulse-chip').textContent = sig.pulseStable ? 'Stable' : sourceLabel;
+          renderSparkline('spark-pulse-line', 'spark-pulse-area', 'spark-pulse-dot', state.historyPulse);
+        }
+        if (typeof sig.hrvRmssd === 'number') {
+          state.hrvRmssd = sig.hrvRmssd;
+          document.getElementById('val-hrv').textContent = `HRV: ${sig.hrvRmssd.toFixed(0)} ms`;
+        }
+        if (sig.blinking && Date.now() > state.shieldUntil) {
+          state.shieldUntil = Date.now() + 4000;
+          document.getElementById('val-expr').textContent = 'Blink → Shield';
+          document.getElementById('expr-chip').textContent = 'Active';
+          playChime(660);
+        } else if (sig.expression && String(sig.expression).toLowerCase().includes('smil')) {
+          state.ringBonusUntil = Date.now() + 5000;
+          document.getElementById('val-expr').textContent = 'Smile → Wide';
+          document.getElementById('expr-chip').textContent = 'Boost';
+        }
+
+        if (state.breathRate || state.pulseBpm) {
+          const h = computeHarmony(state.breathRate, state.pulseBpm);
+          state.harmony = h;
+          if (state.firstHarmony === null) {
+            state.firstHarmony = h;
+            document.getElementById('first-harmony').textContent = `${h}/100`;
+          }
+          state.historyHarmony.push(h);
+          if (state.historyHarmony.length > 26) state.historyHarmony.shift();
+          document.getElementById('val-harmony').textContent = h;
+          document.getElementById('harmony-chip').textContent = `${h}/100`;
+          document.getElementById('live-harmony').textContent = `${h}/100`;
+          renderSparkline('spark-harmony-line', 'spark-harmony-area', 'spark-harmony-dot', state.historyHarmony);
+        }
+      }
+
+      // ---------- Eternal Living Diffused Aura ----------
+      const auraCanvas = document.getElementById('aura-canvas');
+      const auraCtx = auraCanvas.getContext('2d');
+      function resizeAura() {
+        auraCanvas.width = window.innerWidth;
+        auraCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeAura);
+      resizeAura();
+
+      function drawAura(now) {
+        const w = auraCanvas.width, h = auraCanvas.height;
+        auraCtx.clearRect(0, 0, w, h);
+        const isDark = root.getAttribute('data-theme') === 'dark';
+        const speed = reducedMotion ? 0.00007 : 0.00024;
+        const breatheScale = 1 + state.breathWave * 0.14;
+
+        const blobs = [
+          {
+            x: w * (0.22 + Math.sin(now * speed) * 0.06),
+            y: h * (0.20 + Math.cos(now * speed * 1.1) * 0.05),
+            r: Math.max(w, h) * 0.38 * breatheScale,
+            c: isDark ? 'rgba(231, 138, 117, 0.15)' : 'rgba(232, 132, 110, 0.25)',
+          },
+          {
+            x: w * (0.78 + Math.cos(now * speed * 0.9) * 0.06),
+            y: h * (0.24 + Math.sin(now * speed * 1.2) * 0.05),
+            r: Math.max(w, h) * 0.40 * breatheScale,
+            c: isDark ? 'rgba(132, 182, 163, 0.13)' : 'rgba(155, 198, 182, 0.26)',
+          },
+          {
+            x: w * (0.50 + Math.sin(now * speed * 0.7) * 0.07),
+            y: h * (0.74 + Math.cos(now * speed * 0.8) * 0.05),
+            r: Math.max(w, h) * 0.36,
+            c: isDark ? 'rgba(236, 192, 146, 0.10)' : 'rgba(244, 194, 142, 0.23)',
+          },
+        ];
+
+        for (const b of blobs) {
+          const g = auraCtx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+          g.addColorStop(0, b.c);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          auraCtx.fillStyle = g;
+          auraCtx.fillRect(0, 0, w, h);
+        }
+      }
+
+      // ---------- 60fps Zen Ocean / Horizon Stage ----------
+      const stageCanvas = document.getElementById('horizon-canvas');
+      const ctx = stageCanvas.getContext('2d');
+      function resizeStage() {
+        const rect = stageCanvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        stageCanvas.width = rect.width * dpr;
+        stageCanvas.height = rect.height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeStage);
+      resizeStage();
+
+      function spawnRing(w, h) {
+        const yNorm = 0.24 + Math.random() * 0.38;
+        state.rings.push({
+          x: w + 70,
+          y: h * yNorm,
+          radius: Date.now() < state.ringBonusUntil ? 54 : 42,
+          cleared: false,
+        });
+      }
+
+      let lastFrame = performance.now();
+      let ringTimer = 0;
+      let previewTick = 0;
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+        state.t += dt;
+
+        drawAura(now);
+
+        if (state.mode === 'preview') {
+          previewTick += dt;
+          const wave = Math.sin(state.t * 0.85);
+          state.breathWave = wave;
+          if (previewTick >= 0.42) {
+            previewTick = 0;
+            const simBreath = 9.2 - Math.min(2.1, state.t * 0.08) + Math.sin(state.t * 0.35) * 0.85;
+            const simPulse = 74 - Math.min(7, state.t * 0.22) + Math.cos(state.t * 0.42) * 2.6;
+            pushSignal(
+              {
+                breathingWave: wave,
+                breathingRate: Number(simBreath.toFixed(1)),
+                breathingConfidence: 93,
+                breathingStable: true,
+                pulseBpm: Number(simPulse.toFixed(1)),
+                pulseConfidence: 95,
+                pulseStable: true,
+                hrvRmssd: Number((54 + Math.sin(state.t * 0.25) * 7).toFixed(1)),
+                blinking: Math.floor(state.t) % 10 === 0 && (state.t % 1) < 0.42,
+              },
+              'Preview'
+            );
+          }
+        } else if (state.mode === 'idle') {
+          state.breathWave = Math.sin(state.t * 0.65) * 0.48;
+        }
+
+        const rect = stageCanvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        const isDark = root.getAttribute('data-theme') === 'dark';
+
+        // Atmospheric sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        if (isDark) {
+          sky.addColorStop(0, '#101218');
+          sky.addColorStop(0.56, '#1a1b23');
+          sky.addColorStop(1, '#0e1318');
+        } else {
+          sky.addColorStop(0, '#fbf8f3');
+          sky.addColorStop(0.54, '#f6ebe0');
+          sky.addColorStop(1, '#e3ebe7');
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // Luminous horizon sun + vertical shimmer reflection on ocean
+        const sunX = w * 0.54;
+        const sunY = h * 0.63;
+        const sunR = 128 + state.breathWave * 20;
+        const sunGrad = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, sunR * 2.1);
+        sunGrad.addColorStop(0, isDark ? 'rgba(238, 196, 150, 0.36)' : 'rgba(236, 148, 120, 0.44)');
+        sunGrad.addColorStop(0.45, isDark ? 'rgba(231, 138, 117, 0.14)' : 'rgba(244, 194, 142, 0.24)');
+        sunGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sunGrad;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, sunR * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Distant mist silhouette hills (Alto's Odyssey serenity)
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.67);
+        for (let x = 0; x <= w; x += 24) {
+          const ridge = Math.sin(x * 0.0042 + 0.8) * 18 + Math.cos(x * 0.009) * 8;
+          ctx.lineTo(x, h * 0.65 - ridge);
+        }
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fillStyle = isDark ? 'rgba(132, 182, 163, 0.05)' : 'rgba(142, 174, 162, 0.14)';
+        ctx.fill();
+
+        // Layered ocean swell calmed by live pulse
+        const pulseTension = state.pulseBpm ? Math.max(0.2, Math.min(1.5, (state.pulseBpm - 58) / 28)) : 0.42;
+        const waveAmp = reducedMotion ? 2 : 4.5 + pulseTension * 7.5;
+        for (let layer = 0; layer < 4; layer++) {
+          const baseY = h * (0.67 + layer * 0.085);
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (let x = 0; x <= w; x += 10) {
+            const y =
+              baseY +
+              Math.sin(x * 0.0075 + state.t * (0.85 + layer * 0.26) + layer * 1.4) * waveAmp * (1 - layer * 0.18);
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          ctx.fillStyle = isDark
+            ? `rgba(132, 182, 163, ${0.055 + layer * 0.032})`
+            : `rgba(108, 155, 137, ${0.09 + layer * 0.052})`;
+          ctx.fill();
+        }
+
+        // Delicate sun shimmer bars on water
+        for (let i = 0; i < 6; i++) {
+          const sy = h * (0.71 + i * 0.045);
+          const sw = (78 - i * 9) + Math.sin(state.t * 1.4 + i) * 10;
+          ctx.fillStyle = isDark ? 'rgba(238, 196, 150, 0.08)' : 'rgba(255, 248, 240, 0.34)';
+          ctx.beginPath();
+          ctx.roundRect(sunX - sw / 2, sy, sw, 2.2, 2);
+          ctx.fill();
+        }
+
+        // Orb physics & particle ribbon trail
+        const targetNorm = 0.45 - state.breathWave * 0.22;
+        state.orbY += (targetNorm - state.orbY) * Math.min(1, dt * 4.2);
+        const orbX = w * 0.27;
+        const orbY = h * state.orbY;
+        const shieldActive = Date.now() < state.shieldUntil;
+
+        state.trail.push({ x: orbX, y: orbY });
+        if (state.trail.length > 42) state.trail.shift();
+        for (const p of state.trail) p.x -= (reducedMotion ? 1.4 : 2.6);
+
+        if (state.trail.length > 2) {
+          ctx.beginPath();
+          ctx.moveTo(state.trail[0].x, state.trail[0].y);
+          for (let i = 1; i < state.trail.length; i++) {
+            ctx.lineTo(state.trail[i].x, state.trail[i].y);
+          }
+          const trailGrad = ctx.createLinearGradient(orbX - 110, orbY, orbX, orbY);
+          trailGrad.addColorStop(0, 'rgba(221, 119, 97, 0)');
+          trailGrad.addColorStop(1, isDark ? 'rgba(236, 192, 146, 0.48)' : 'rgba(221, 119, 97, 0.46)');
+          ctx.strokeStyle = trailGrad;
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        // Cue text
+        const cueLabel = document.getElementById('cue-label');
+        const cueSub = document.getElementById('cue-sub');
+        if (state.mode !== 'idle') {
+          const nextPhase = state.breathWave > 0.25 ? 'inhale' : state.breathWave < -0.25 ? 'exhale' : '';
+          cueLabel.textContent = state.breathWave > 0.08 ? 'Inhale — rise' : state.breathWave < -0.08 ? 'Exhale — glide' : 'Hold gently';
+          if (voiceEnabled && nextPhase && nextPhase !== lastSpokenPhase && now - lastSpokenAt > 3600) {
+            lastSpokenPhase = nextPhase;
+            lastSpokenAt = now;
+            speakCalm(nextPhase === 'inhale' ? 'Inhale slowly.' : 'Exhale gently.');
+          }
+          cueSub.textContent = shieldActive
+            ? 'Blink shield active — effortless glide'
+            : state.mode === 'live'
+            ? 'Live Presage SmartSpectra signals active'
+            : 'Guided Preview — enable camera for live SmartSpectra';
+        }
+        document.getElementById('hud-shield').textContent = shieldActive ? 'Active' : 'Ready';
+
+        // Luminous rings
+        if (state.mode !== 'idle') {
+          ringTimer += dt;
+          if (ringTimer >= 2.55) {
+            ringTimer = 0;
+            spawnRing(w, h);
+          }
+          const speedPx = reducedMotion ? 86 : 138;
+          for (const r of state.rings) {
+            r.x -= speedPx * dt;
+            if (!r.cleared && Math.abs(r.x - orbX) < 22) {
+              const hitRadius = shieldActive ? r.radius + 36 : r.radius + 14;
+              if (Math.abs(r.y - orbY) <= hitRadius) {
+                r.cleared = true;
+                state.ringsCleared += 1;
+                state.streak = Math.min(3.0, Number((state.streak + 0.1).toFixed(1)));
+                document.getElementById('hud-rings').textContent = String(state.ringsCleared);
+                document.getElementById('hud-streak').textContent = `${state.streak.toFixed(1)}×`;
+                playChime(432 + Math.min(260, state.ringsCleared * 18));
+              }
+            }
+          }
+          state.rings = state.rings.filter((r) => r.x > -80);
+
+          for (const r of state.rings) {
+            ctx.save();
+            // Soft outer halo
+            ctx.beginPath();
+            ctx.ellipse(r.x, r.y, 14, r.radius, 0, 0, Math.PI * 2);
+            ctx.lineWidth = r.cleared ? 8 : 6;
+            ctx.strokeStyle = r.cleared
+              ? 'rgba(108, 155, 137, 0.22)'
+              : 'rgba(221, 119, 97, 0.18)';
+            ctx.stroke();
+
+            // Crisp luminous ring
+            ctx.beginPath();
+            ctx.ellipse(r.x, r.y, 14, r.radius, 0, 0, Math.PI * 2);
+            ctx.lineWidth = r.cleared ? 2.6 : 2;
+            ctx.strokeStyle = r.cleared
+              ? (isDark ? 'rgba(132, 182, 163, 0.96)' : 'rgba(84, 142, 120, 0.96)')
+              : (isDark ? 'rgba(236, 192, 146, 0.82)' : 'rgba(221, 119, 97, 0.84)');
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Blink shield halo
+        if (shieldActive) {
+          ctx.beginPath();
+          ctx.arc(orbX, orbY, 36, 0, Math.PI * 2);
+          ctx.strokeStyle = isDark ? 'rgba(132, 182, 163, 0.78)' : 'rgba(108, 155, 137, 0.82)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Luminous orb
+        const orbGlow = ctx.createRadialGradient(orbX, orbY, 4, orbX, orbY, 50);
+        orbGlow.addColorStop(0, isDark ? 'rgba(255, 246, 236, 0.98)' : 'rgba(255, 255, 255, 0.98)');
+        orbGlow.addColorStop(0.32, 'rgba(228, 136, 114, 0.62)');
+        orbGlow.addColorStop(1, 'rgba(228, 136, 114, 0)');
+        ctx.fillStyle = orbGlow;
+        ctx.beginPath();
+        ctx.arc(orbX, orbY, 50, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(orbX, orbY, 13, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+
+      // ---------- WebSocket + SmartSpectra Pipeline ----------
+      let ws = null;
+      let mediaStream = null;
+      let captureTimer = null;
+      const webcamVideo = document.getElementById('webcam-video');
+      const captureCanvas = document.getElementById('capture-canvas');
+      const captureCtx = captureCanvas.getContext('2d', { willReadFrequently: true });
+      const statusDot = document.getElementById('status-dot');
+      const statusText = document.getElementById('status-text');
+      const btnStopWipe = document.getElementById('btn-stop-wipe');
+      const camPip = document.getElementById('cam-pip');
+      const summaryStrip = document.getElementById('summary-strip');
+
+      async function stopAndWipe() {
+        // Capture brief summary before wiping RAM state
+        if (state.mode !== 'idle') {
+          document.getElementById('sum-rings').textContent = String(state.ringsCleared);
+          document.getElementById('sum-harmony').textContent =
+            state.firstHarmony !== null && state.harmony !== null
+              ? `${state.firstHarmony} → ${state.harmony}`
+              : '—';
+          const avgB = state.historyBreath.length
+            ? (state.historyBreath.reduce((a, b) => a + b, 0) / state.historyBreath.length).toFixed(1) + ' br/min'
+            : '—';
+          document.getElementById('sum-breath').textContent = avgB;
+          summaryStrip.classList.add('visible');
+        }
+
+        if (captureTimer) { clearInterval(captureTimer); captureTimer = null; }
+        if (mediaStream) { mediaStream.getTracks().forEach((t) => t.stop()); mediaStream = null; }
+        webcamVideo.srcObject = null;
+        camPip.classList.remove('visible');
+
+        if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'wipe' }));
+        try { await fetch('/api/wipe', { method: 'POST' }); } catch {}
+
+        state.mode = 'idle';
+        state.rings = [];
+        state.ringsCleared = 0;
+        state.streak = 1.0;
+        state.firstHarmony = null;
+        state.harmony = null;
+        state.historyHarmony = [];
+        state.historyBreath = [];
+        state.historyPulse = [];
+        document.getElementById('hud-rings').textContent = '0';
+        document.getElementById('hud-streak').textContent = '1.0×';
+        document.getElementById('val-harmony').textContent = '—';
+        document.getElementById('val-breath').textContent = '—';
+        document.getElementById('val-pulse').textContent = '—';
+        document.getElementById('first-harmony').textContent = '—';
+        document.getElementById('live-harmony').textContent = '—';
+        document.getElementById('harmony-chip').textContent = '— / 100';
+        document.getElementById('breath-chip').textContent = 'Standby';
+        document.getElementById('pulse-chip').textContent = 'Standby';
+        document.getElementById('expr-chip').textContent = 'Ready';
+        document.getElementById('val-expr').textContent = 'Zero hands';
+        document.getElementById('validation-hint').textContent = 'Camera off';
+        renderSparkline('spark-harmony-line', 'spark-harmony-area', 'spark-harmony-dot', []);
+        renderSparkline('spark-breath-line', 'spark-breath-area', 'spark-breath-dot', []);
+        renderSparkline('spark-pulse-line', 'spark-pulse-area', 'spark-pulse-dot', []);
+
+        statusDot.className = 'status-dot';
+        statusText.textContent = 'Session stopped & memory wiped';
+        btnStopWipe.style.display = 'none';
+      }
+
+      btnStopWipe.addEventListener('click', stopAndWipe);
+
+      function startGuidedPreview() {
+        closeConsentModal();
+        summaryStrip.classList.remove('visible');
+        state.mode = 'preview';
+        state.t = 0;
+        state.rings = [];
+        state.ringsCleared = 0;
+        state.streak = 1.0;
+        statusDot.className = 'status-dot preview';
+        statusText.textContent = 'Guided Preview active — connect camera for live SmartSpectra';
+        document.getElementById('validation-hint').textContent = 'Preview mode';
+        btnStopWipe.style.display = 'inline-flex';
+      }
+
+      async function startLiveSmartSpectra() {
+        const enableTelemetry = document.getElementById('chk-telemetry').checked;
+        const apiKey = document.getElementById('input-apikey').value.trim();
+        closeConsentModal();
+        summaryStrip.classList.remove('visible');
+
+        statusDot.className = 'status-dot preview';
+        statusText.textContent = 'Requesting camera permission...';
+        btnStopWipe.style.display = 'inline-flex';
+
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 640, height: 480, frameRate: { ideal: 24, max: 30 }, facingMode: 'user' },
+            audio: false,
+          });
+          webcamVideo.srcObject = mediaStream;
+          await webcamVideo.play();
+          camPip.classList.add('visible');
+        } catch (err) {
+          statusDot.className = 'status-dot';
+          statusText.textContent = `Camera unavailable (${err.message}). Try Guided Preview instead.`;
+          return;
+        }
+
+        const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        ws = new WebSocket(`${proto}://${location.host}/ws/telemetry`);
+        ws.binaryType = 'arraybuffer';
+
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ type: 'start', mode: 'browser-camera', apiKey, enableTelemetry }));
+        };
+
+        ws.onmessage = (ev) => {
+          let msg;
+          try { msg = JSON.parse(ev.data); } catch { return; }
+
+          if (msg.type === 'started') {
+            state.mode = 'live';
+            statusDot.className = 'status-dot live';
+            statusText.textContent = 'Live Presage SmartSpectra sensing active (RAM-only)';
+            document.getElementById('validation-hint').textContent = 'Center face in light';
+
+            const cw = captureCanvas.width;
+            const ch = captureCanvas.height;
+            const header = new ArrayBuffer(16);
+            const hView = new DataView(header);
+            hView.setUint32(0, cw, true);
+            hView.setUint32(4, ch, true);
+
+            captureTimer = setInterval(() => {
+              if (!ws || ws.readyState !== 1 || ws.bufferedAmount > 1024 * 512) return;
+              captureCtx.drawImage(webcamVideo, 0, 0, cw, ch);
+              const imgData = captureCtx.getImageData(0, 0, cw, ch);
+              hView.setFloat64(8, performance.now(), true);
+              const packet = new Uint8Array(16 + imgData.data.byteLength);
+              packet.set(new Uint8Array(header), 0);
+              packet.set(imgData.data, 16);
+              ws.send(packet.buffer);
+            }, 66);
+          } else if (msg.type === 'metrics' && msg.signals) {
+            pushSignal(msg.signals, 'Live SDK');
+          } else if (msg.type === 'insight' && msg.text) {
+            document.getElementById('insight-source').textContent = 'SmartSpectra Live';
+            document.getElementById('insight-text').textContent = `“${msg.text}”`;
+            speakCalm(msg.text);
+          } else if (msg.type === 'validationStatus') {
+            document.getElementById('validation-hint').textContent = msg.hint || msg.label || 'Checking';
+          } else if (msg.type === 'error') {
+            statusDot.className = 'status-dot';
+            statusText.textContent = `SmartSpectra: ${msg.message}`;
+          }
+        };
+      }
+
+      const modal = document.getElementById('consent-modal');
+      const chkConsent = document.getElementById('chk-consent');
+      const modalStartLive = document.getElementById('modal-start-live');
+
+      function openConsentModal() { modal.classList.add('open'); }
+      function closeConsentModal() { modal.classList.remove('open'); }
+
+      chkConsent.addEventListener('change', () => {
+        const ok = chkConsent.checked;
+        modalStartLive.disabled = !ok;
+        modalStartLive.style.opacity = ok ? '1' : '0.45';
+        modalStartLive.style.cursor = ok ? 'pointer' : 'not-allowed';
+      });
+
+      document.getElementById('open-consent-nav').addEventListener('click', openConsentModal);
+      document.getElementById('open-consent-hero').addEventListener('click', openConsentModal);
+      document.getElementById('start-preview-hero').addEventListener('click', startGuidedPreview);
+      document.getElementById('close-modal').addEventListener('click', closeConsentModal);
+      document.getElementById('modal-preview').addEventListener('click', startGuidedPreview);
+      modalStartLive.addEventListener('click', startLiveSmartSpectra);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeConsentModal(); });
+
+      // ---------- Ask Calm Guide (Live SmartSpectra requestInsight() or Guided Preview) ----------
+      const insightInput = document.getElementById('insight-input');
+      const insightText = document.getElementById('insight-text');
+      const insightSource = document.getElementById('insight-source');
+
+      function requestCalmGuide(customPrompt) {
+        const q = (customPrompt || insightInput.value || 'How is my breathing rhythm right now?').trim();
+        insightInput.value = '';
+
+        if (state.mode === 'live' && ws && ws.readyState === 1) {
+          insightSource.textContent = 'Thinking...';
+          insightText.textContent = '“Listening to your live SmartSpectra signals...”';
+          ws.send(JSON.stringify({
+            type: 'requestInsight',
+            prompt: `${q} Reply in two calm, encouraging, non-medical sentences.`,
+          }));
+          return;
+        }
+
+        // Honest preview reflection when camera is not active
+        const b = state.breathRate ? `${state.breathRate.toFixed(1)} breaths per minute` : 'a gentle resting pace';
+        const p = state.pulseBpm ? `${Math.round(state.pulseBpm)} bpm` : 'a steady rhythm';
+        const h = state.harmony ? `${state.harmony} out of 100` : 'warming up';
+        const reply = `Your current preview rhythm is ${b} with a pulse near ${p} (Calm Harmony ${h}). Try lengthening each exhale by one slow count so the orb glides effortlessly through the next ring.`;
+        insightSource.textContent = 'Preview Guide';
+        insightText.textContent = `“${reply}”`;
+        speakCalm(reply, true);
+      }
+
+      document.getElementById('btn-ask-insight').addEventListener('click', () => requestCalmGuide());
+      insightInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') requestCalmGuide(); });
+      document.querySelectorAll('.insight-preset').forEach((btn) => {
+        btn.addEventListener('click', () => requestCalmGuide(btn.dataset.q));
+      });
+      document.getElementById('btn-speak-insight').addEventListener('click', () => {
+        speakCalm(insightText.textContent.replace(/[“”]/g, ''), true);
+      });
+
+      fetch('/api/status')
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.apiKeyConfigured) {
+            document.getElementById('input-apikey').placeholder = 'API key already loaded from .env (leave blank)';
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>

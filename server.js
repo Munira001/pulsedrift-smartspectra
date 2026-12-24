@@ -1,0 +1,306 @@
+'use strict';
+
+require('dotenv').config();
+
+const path = require('path');
+const http = require('http');
+const express = require('express');
+const { WebSocketServer } = require('ws');
+const {
+  SmartSpectraSDK,
+  CameraSelection,
+  SmartSpectraLogLevel,
+  ProcessingStatus,
+  PixelFormat,
+  ValidationCode,
+  breathingMetrics,
+  cardioMetrics,
+  faceMetrics,
+  decodeMetrics,
+} = require('@smartspectra/node-sdk');
+
+const PORT = Number(process.env.PORT || 3080);
+
+const app = express();
+app.use(express.json({ limit: '2mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
+
+const VALIDATION_LABELS = Object.fromEntries(
+  Object.entries(ValidationCode).map(([k, v]) => [v, k])
+);
+const STATUS_LABELS = Object.fromEntries(
+  Object.entries(ProcessingStatus).map(([k, v]) => [v, k])
+);
+
+function getConfiguredApiKey(overrideKey) {
+  const key = (overrideKey || process.env.SMARTSPECTRA_API_KEY || '').trim();
+  return key && key !== 'your_smartspectra_api_key_here' ? key : '';
+}
+
+function safeAvailableCameras() {
+  try {
+    return SmartSpectraSDK.availableCameras();
+  } catch {
+    return [];
+  }
+}
+
+function extractSignals(decoded) {
+  if (!decoded || typeof decoded !== 'object') return null;
+
+  const last = (arr) => (Array.isArray(arr) && arr.length > 0 ? arr[arr.length - 1] : null);
+
+  const breathing = decoded.breathing || {};
+  const bRate = last(breathing.rate);
+  const bTrace = last(breathing.upperTrace) || last(breathing.lowerTrace);
+
+  const cardio = decoded.cardio || {};
+  const pulseObj = cardio.pulse || decoded.pulse || {};
+  const pRate = last(pulseObj.rate);
+  const hrvObj = Array.isArray(cardio.hrv) ? last(cardio.hrv) : cardio.hrv;
+
+  const face = decoded.face || {};
+  const blink = last(face.blinking);
+  const expr = last(face.expression);
+
+  return {
+    timestamp: Date.now(),
+    breathingRate: bRate && typeof bRate.value === 'number' ? Number(bRate.value.toFixed(1)) : null,
+    breathingConfidence: bRate && typeof bRate.confidence === 'number' ? Number(bRate.confidence.toFixed(1)) : null,
+    breathingStable: Boolean(bRate && bRate.stable),
+    breathingWave: bTrace && typeof bTrace.value === 'number' ? Number(bTrace.value.toFixed(4)) : null,
+    pulseBpm: pRate && typeof pRate.value === 'number' ? Number(pRate.value.toFixed(1)) : null,
+    pulseConfidence: pRate && typeof pRate.confidence === 'number' ? Number(pRate.confidence.toFixed(1)) : null,
+    pulseStable: Boolean(pRate && pRate.stable),
+    hrvRmssd: hrvObj && typeof hrvObj.rmssd === 'number' ? Number(hrvObj.rmssd.toFixed(1)) : null,
+    blinking: Boolean(blink && blink.detected),
+    expression: expr ? (expr.label || expr.name || (typeof expr.value === 'number' ? String(expr.value) : null)) : null,
+  };
+}
+
+let activeSdk = null;
+let activeMode = null;
+
+async function teardownSdk() {
+  if (activeSdk) {
+    const sdkToClose = activeSdk;
+    activeSdk = null;
+    activeMode = null;
+    try {
+      await sdkToClose.stopAsync();
+    } catch {}
+    try {
+      await sdkToClose.destroy();
+    } catch {}
+  }
+}
+
+app.get('/api/status', (_req, res) => {
+  res.json({
+    ok: true,
+    sdkVersion: SmartSpectraSDK.version || '3.5.0',
+    apiKeyConfigured: Boolean(getConfiguredApiKey()),
+    cameras: safeAvailableCameras(),
+    activeMode,
+    privacy: {
+      rawVideoStored: false,
+      cloudBiometricsStored: false,
+      retention: 'Zero — live signals exist in RAM only and clear immediately on stop or wipe.',
+    },
+  });
+});
+
+app.post('/api/wipe', async (_req, res) => {
+  await teardownSdk();
+  res.json({ ok: true, wiped: true, message: 'Camera stopped and in-memory session state cleared.' });
+});
+
+app.get('/privacy', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'privacy.html'));
+});
+
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: '/ws/telemetry' });
+
+wss.on('connection', (ws) => {
+  let frameCount = 0;
+  let lastTimestampUs = 0;
+
+  const sendJson = (payload) => {
+    if (ws.readyState === 1) {
+      ws.send(JSON.stringify(payload));
+    }
+  };
+
+  sendJson({
+    type: 'hello',
+    sdkVersion: SmartSpectraSDK.version || '3.5.0',
+    apiKeyConfigured: Boolean(getConfiguredApiKey()),
+    cameras: safeAvailableCameras(),
+  });
+
+  ws.on('message', async (data, isBinary) => {
+    if (isBinary) {
+      // Binary frame protocol from browser webcam:
+      // [0..3] uint32LE width, [4..7] uint32LE height, [8..15] float64LE timestampMs, [16..] RGBA bytes
+      if (!activeSdk || activeMode !== 'browser-camera') return;
+      const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+      if (buf.length < 16) return;
+      const width = buf.readUInt32LE(0);
+      const height = buf.readUInt32LE(4);
+      const tsMs = buf.readDoubleLE(8);
+      const pixels = buf.subarray(16);
+      const expectedBytes = width * height * 4;
+      if (width === 0 || height === 0 || pixels.length < expectedBytes) return;
+
+      let tsUs = Math.round(tsMs * 1000);
+      if (tsUs <= lastTimestampUs) tsUs = lastTimestampUs + 33333;
+      lastTimestampUs = tsUs;
+
+      try {
+        activeSdk.sendFrame(pixels, width, height, width * 4, PixelFormat.kRGBA, tsUs);
+        frameCount += 1;
+      } catch (err) {
+        sendJson({ type: 'error', message: err.message || 'Frame submission failed' });
+      }
+      return;
+    }
+
+    let msg;
+    try {
+      msg = JSON.parse(data.toString('utf8'));
+    } catch {
+      return;
+    }
+
+    if (msg.type === 'start') {
+      const apiKey = getConfiguredApiKey(msg.apiKey);
+      if (!apiKey) {
+        sendJson({
+          type: 'error',
+          code: 'NO_API_KEY',
+          message: 'No SmartSpectra API key configured. Add SMARTSPECTRA_API_KEY to .env or paste it in Settings, or use Guided Preview.',
+        });
+        return;
+      }
+
+      await teardownSdk();
+      frameCount = 0;
+      lastTimestampUs = 0;
+
+      const requestedMetrics = [...breathingMetrics, ...cardioMetrics, ...faceMetrics];
+      const enableTelemetry = Boolean(msg.enableTelemetry);
+
+      try {
+        const sdk = new SmartSpectraSDK({
+          apiKey,
+          requestedMetrics,
+          enableAccumulatedOutput: false,
+          logLevel: SmartSpectraLogLevel.kWarning,
+          enableTelemetry,
+        });
+
+        sdk.on('processingStatus', (status) => {
+          sendJson({
+            type: 'processingStatus',
+            status,
+            label: STATUS_LABELS[status] || String(status),
+          });
+        });
+
+        sdk.on('validationStatus', (code, _ts, hint) => {
+          sendJson({
+            type: 'validationStatus',
+            code,
+            label: VALIDATION_LABELS[code] || String(code),
+            hint: hint || '',
+          });
+        });
+
+        sdk.on('metrics', (buf) => {
+          try {
+            const decoded = decodeMetrics(buf);
+            const signals = extractSignals(decoded);
+            if (signals) {
+              sendJson({ type: 'metrics', source: 'smartspectra-live', signals });
+            }
+          } catch (err) {
+            sendJson({ type: 'error', message: `Metrics decode error: ${err.message}` });
+          }
+        });
+
+        sdk.on('insight', (buf, requestId) => {
+          try {
+            const raw = Buffer.isBuffer(buf) ? buf : Buffer.from(buf || []);
+            // Extract readable UTF-8 text from protobuf or plain payload
+            let text = raw.toString('utf8').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]+/g, ' ').trim();
+            if (!text) text = 'Your breathing and pulse rhythm are being tracked steadily.';
+            sendJson({ type: 'insight', source: 'smartspectra-live', requestId, text });
+          } catch (err) {
+            sendJson({ type: 'error', message: `Insight decode error: ${err.message}` });
+          }
+        });
+
+        sdk.on('error', (code, message, retryable) => {
+          sendJson({ type: 'error', code, message, retryable: Boolean(retryable) });
+        });
+
+        const mode = msg.mode === 'native-camera' ? 'native-camera' : 'browser-camera';
+        if (mode === 'native-camera') {
+          sdk.useCamera(CameraSelection.default, { width: 640, height: 480, fps: 30 });
+        } else {
+          sdk.useCustomInput();
+        }
+
+        sdk.start();
+        activeSdk = sdk;
+        activeMode = mode;
+
+        sendJson({
+          type: 'started',
+          mode,
+          enableTelemetry,
+          requestedMetricsCount: requestedMetrics.length,
+        });
+      } catch (err) {
+        await teardownSdk();
+        sendJson({
+          type: 'error',
+          message: err.message || 'Failed to start SmartSpectra SDK session',
+        });
+      }
+    } else if (msg.type === 'requestInsight') {
+      const prompt = String(msg.prompt || 'Give one short, calm, non-medical relaxation tip based on my current breathing and pulse pace.').slice(0, 280);
+      if (!activeSdk) {
+        sendJson({
+          type: 'error',
+          message: 'Start a live SmartSpectra camera session first to call sdk.requestInsight().',
+        });
+        return;
+      }
+      try {
+        const requestId = activeSdk.requestInsight(prompt);
+        sendJson({ type: 'insightPending', requestId, prompt });
+      } catch (err) {
+        sendJson({ type: 'error', message: `SmartSpectra Insight unavailable: ${err.message}` });
+      }
+    } else if (msg.type === 'stop' || msg.type === 'wipe') {
+      await teardownSdk();
+      frameCount = 0;
+      sendJson({ type: 'stopped', wiped: msg.type === 'wipe', framesProcessed: frameCount });
+    }
+  });
+
+  ws.on('close', async () => {
+    await teardownSdk();
+  });
+});
+
+process.on('SIGINT', async () => {
+  await teardownSdk();
+  process.exit(0);
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`PulseDrift running at http://localhost:${PORT} (SmartSpectra SDK v${SmartSpectraSDK.version || '3.5.0'})`);
+});
