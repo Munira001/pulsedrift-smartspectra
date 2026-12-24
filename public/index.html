@@ -301,6 +301,65 @@
     .status-dot.live { background: var(--sage); box-shadow: 0 0 0 5px rgba(103, 151, 132, 0.25); }
     .status-dot.preview { background: var(--coral); box-shadow: 0 0 0 5px rgba(220, 114, 92, 0.25); }
 
+    .control-hint {
+      display: none;
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--hairline);
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+    .hero-copy.drifting .control-hint { display: inline-block; }
+
+    /* Run Complete / Play Again Frosted Overlay */
+    .gameover-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      place-items: center;
+      background: rgba(11, 12, 15, 0.24);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .gameover-overlay.open { display: grid; }
+    .gameover-card {
+      background: var(--bg-solid);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 28px;
+      padding: 34px 40px;
+      text-align: center;
+      box-shadow: var(--shadow-glass);
+      max-width: 400px;
+      width: 90%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .gameover-card h2 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 32px;
+      font-weight: 400;
+    }
+    .gameover-stats {
+      display: flex;
+      gap: 22px;
+      padding: 12px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      width: 100%;
+      justify-content: center;
+    }
+    .gameover-stats div { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--ink-muted); }
+    .gameover-stats strong { font-family: 'Newsreader', Georgia, serif; font-size: 26px; font-weight: 400; color: var(--ink); }
+
     /* Asymmetric Floating Nolla Frosted Cards + Apple Bottom Glass Dock */
     .stage-bottom {
       position: relative;
@@ -810,6 +869,7 @@
           <span class="status-dot" id="status-dot"></span>
           <span id="cue-label">Inhale gently</span>
         </div>
+        <div class="control-hint" id="control-hint">Hold Click / Space to Rise · Release to Glide · Press B for Shield</div>
         <h1>Drift with <em>your</em> breath.</h1>
         <p id="cue-sub">A hands-free, bio-reactive horizon experience powered by Presage SmartSpectra. Guide the light with your breath, calm the sea with your pulse, and blink to shield.</p>
       </div>
@@ -848,10 +908,12 @@
       <div class="glass-dock-wrap">
         <div class="score-ribbon" aria-live="polite">
           <span>Score<strong id="hud-score">0</strong></span>
+          <span>Best<strong id="hud-best">0</strong></span>
           <span>Rings<strong id="hud-rings">0</strong></span>
           <span>Streak<strong id="hud-streak">1.0×</strong></span>
-          <span>Level<strong id="hud-level">1</strong></span>
-          <span>Shield<strong id="hud-shield">Ready</strong></span>
+          <span>Lvl<strong id="hud-level">1</strong></span>
+          <span>Lives<strong id="hud-lives" style="color:var(--coral)">♥♥♥</strong></span>
+          <span id="hud-shield-wrap" style="cursor:pointer" title="Click or press B to activate 4s Shield">Shield<strong id="hud-shield">Ready</strong></span>
         </div>
         <div class="glass-dock">
           <button class="dock-btn primary" id="open-consent-dock" type="button">Live Camera</button>
@@ -891,6 +953,26 @@
           <span id="val-hrv">HRV: — ms</span>
           <span id="validation-hint">Camera off</span>
         </div>
+      </div>
+    </div>
+
+    <!-- Run Complete / Play Again Overlay -->
+    <div class="gameover-overlay" id="gameover-overlay">
+      <div class="gameover-card">
+        <div class="eyebrow" style="margin:0">Horizon Complete</div>
+        <h2>Calm run finished.</h2>
+        <div class="gameover-stats">
+          <div><strong id="go-score">0</strong>Score</div>
+          <div><strong id="go-best">0</strong>Best</div>
+          <div><strong id="go-rings">0</strong>Rings</div>
+        </div>
+        <p style="font-size:13px; color:var(--ink-soft);">Hold Click or Space to rise through rings, collect golden light orbs, and dodge mist clouds (or press B for Shield).</p>
+        <button class="eternal-pill solid" id="btn-play-again" type="button">
+          Play Again
+          <span class="dot" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
+          </span>
+        </button>
       </div>
     </div>
   </section>
@@ -1131,10 +1213,18 @@
         ringBonusUntil: 0,
         ringsCleared: 0,
         score: 0,
+        bestScore: 0,
         level: 1,
+        lives: 3,
+        invulnUntil: 0,
         streak: 1.0,
+        holdingLift: false,
+        holdingDrop: false,
+        orbVel: 0,
         particles: [],
         popups: [],
+        gems: [],
+        hazards: [],
         historyHarmony: [],
         historyBreath: [],
         trail: [],
@@ -1240,13 +1330,81 @@
       resize();
 
       function spawnRing(w, h, customX) {
+        const ry = h * (0.30 + Math.random() * 0.34);
+        const rx = typeof customX === 'number' ? customX : w + 80;
         state.rings.push({
-          x: typeof customX === 'number' ? customX : w + 80,
-          y: h * (0.36 + Math.random() * 0.24),
+          x: rx,
+          y: ry,
           radius: Date.now() < state.ringBonusUntil ? 64 : 52,
           cleared: false,
         });
+        state.gems.push({
+          x: rx + 135,
+          y: h * (0.28 + Math.random() * 0.36),
+          collected: false,
+        });
+        if (Math.random() < 0.72) {
+          const hy = ry > h * 0.48 ? h * (0.24 + Math.random() * 0.14) : h * (0.56 + Math.random() * 0.14);
+          state.hazards.push({ x: rx + 150, y: hy, r: 26 + Math.random() * 10, hit: false });
+        }
       }
+
+      function triggerShield() {
+        if (state.mode === 'idle') return;
+        if (Date.now() > state.shieldUntil) {
+          state.shieldUntil = Date.now() + 4000;
+          playChime(660);
+          state.popups.push({ x: window.innerWidth * 0.25 + 16, y: window.innerHeight * state.orbY - 28, text: 'Shield On', life: 1 });
+          if (voiceEnabled) speakCalm('Shield active.');
+        }
+      }
+
+      function updateLivesHUD() {
+        document.getElementById('hud-lives').textContent = '♥'.repeat(Math.max(0, state.lives)) + '♡'.repeat(Math.max(0, 3 - state.lives));
+      }
+
+      function finishRun() {
+        state.mode = 'idle';
+        state.holdingLift = false;
+        state.holdingDrop = false;
+        if (state.score > state.bestScore) state.bestScore = state.score;
+        document.getElementById('hud-best').textContent = String(state.bestScore);
+        document.getElementById('go-score').textContent = String(state.score);
+        document.getElementById('go-best').textContent = String(state.bestScore);
+        document.getElementById('go-rings').textContent = String(state.ringsCleared);
+        document.getElementById('gameover-overlay').classList.add('open');
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.mode === 'preview' || state.mode === 'live') {
+          e.preventDefault();
+          state.holdingLift = true;
+        }
+      });
+      window.addEventListener('pointerup', () => { state.holdingLift = false; });
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+        if (state.mode === 'idle') return;
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          e.preventDefault();
+          state.holdingLift = true;
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          e.preventDefault();
+          state.holdingDrop = true;
+        } else if (e.code === 'KeyB' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+          e.preventDefault();
+          triggerShield();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') state.holdingLift = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') state.holdingDrop = false;
+      });
+      document.getElementById('hud-shield-wrap').addEventListener('click', triggerShield);
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        document.getElementById('gameover-overlay').classList.remove('open');
+        startGuidedPreview();
+      });
 
       function burstParticles(x, y, color) {
         for (let i = 0; i < 16; i++) {
@@ -1345,9 +1503,17 @@
           ctx.fill();
         }
 
-        // 5. Breathing Orb (3D-shaded glass sphere + ribbon trail)
-        const targetNorm = 0.56 - state.breathWave * 0.14;
-        state.orbY += (targetNorm - state.orbY) * Math.min(1, dt * 4.2);
+        // 5. Breathing / Interactive Orb Physics
+        if (state.mode === 'preview') {
+          const accel = state.holdingLift ? -1.45 : state.holdingDrop ? 1.55 : 0.72;
+          state.orbVel = Math.max(-0.52, Math.min(0.48, state.orbVel + accel * dt));
+          state.orbY = Math.max(0.16, Math.min(0.74, state.orbY + state.orbVel * dt));
+          if (state.orbY <= 0.16 || state.orbY >= 0.74) state.orbVel *= 0.2;
+          state.breathWave = (0.45 - state.orbY) * 3.0;
+        } else {
+          const targetNorm = 0.52 - state.breathWave * 0.18;
+          state.orbY += (targetNorm - state.orbY) * Math.min(1, dt * 4.2);
+        }
         const orbX = w * 0.25;
         const orbY = h * state.orbY;
         const shieldActive = Date.now() < state.shieldUntil;
@@ -1384,8 +1550,10 @@
                 state.streak = Math.min(3.0, Number((state.streak + 0.1).toFixed(1)));
                 const pts = Math.round(10 * state.streak);
                 state.score += pts;
+                if (state.score > state.bestScore) state.bestScore = state.score;
                 state.level = 1 + Math.floor(state.ringsCleared / 5);
                 document.getElementById('hud-score').textContent = String(state.score);
+                document.getElementById('hud-best').textContent = String(state.bestScore);
                 document.getElementById('hud-rings').textContent = String(state.ringsCleared);
                 document.getElementById('hud-streak').textContent = `${state.streak.toFixed(1)}×`;
                 document.getElementById('hud-level').textContent = String(state.level);
@@ -1396,6 +1564,74 @@
             }
           }
           state.rings = state.rings.filter((r) => r.x > -90);
+
+          // Golden Dew Orbs (Collectibles +5)
+          for (const g of state.gems) {
+            g.x -= rSpd * dt;
+            if (!g.collected && Math.hypot(g.x - orbX, g.y - orbY) < 32) {
+              g.collected = true;
+              state.score += 5;
+              if (state.score > state.bestScore) state.bestScore = state.score;
+              document.getElementById('hud-score').textContent = String(state.score);
+              document.getElementById('hud-best').textContent = String(state.bestScore);
+              burstParticles(g.x, g.y, '#e8af7a');
+              state.popups.push({ x: g.x, y: g.y - 16, text: '+5', life: 1 });
+              playChime(740);
+            }
+            if (!g.collected) {
+              const gg = ctx.createRadialGradient(g.x, g.y, 1, g.x, g.y, 16);
+              gg.addColorStop(0, '#fff9ec');
+              gg.addColorStop(0.5, 'rgba(232, 175, 122, 0.85)');
+              gg.addColorStop(1, 'rgba(232, 175, 122, 0)');
+              ctx.fillStyle = gg;
+              ctx.beginPath();
+              ctx.arc(g.x, g.y, 16, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          state.gems = state.gems.filter((g) => g.x > -40 && !g.collected);
+
+          // Soft Storm-Mist Clouds (Dodge or smash with Blink Shield!)
+          for (const hz of state.hazards) {
+            hz.x -= rSpd * 1.05 * dt;
+            if (!hz.hit && Math.hypot(hz.x - orbX, hz.y - orbY) < hz.r + 14) {
+              hz.hit = true;
+              if (shieldActive) {
+                state.score += 15;
+                if (state.score > state.bestScore) state.bestScore = state.score;
+                document.getElementById('hud-score').textContent = String(state.score);
+                document.getElementById('hud-best').textContent = String(state.bestScore);
+                burstParticles(hz.x, hz.y, '#679784');
+                state.popups.push({ x: hz.x, y: hz.y - 20, text: 'Shield +15', life: 1 });
+                playChime(880);
+              } else if (Date.now() > state.invulnUntil) {
+                state.invulnUntil = Date.now() + 1400;
+                state.lives -= 1;
+                state.streak = 1.0;
+                updateLivesHUD();
+                document.getElementById('hud-streak').textContent = '1.0×';
+                burstParticles(orbX, orbY, '#c25140');
+                state.popups.push({ x: orbX + 12, y: orbY - 22, text: 'Mist −1♥', life: 1 });
+                if (state.lives <= 0) finishRun();
+              }
+            }
+            if (!hz.hit) {
+              const hg = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.r + 12);
+              hg.addColorStop(0, isDark ? 'rgba(130, 138, 160, 0.72)' : 'rgba(64, 68, 78, 0.56)');
+              hg.addColorStop(0.65, isDark ? 'rgba(90, 96, 118, 0.36)' : 'rgba(84, 88, 98, 0.24)');
+              hg.addColorStop(1, 'rgba(64, 68, 78, 0)');
+              ctx.fillStyle = hg;
+              ctx.beginPath();
+              ctx.arc(hz.x, hz.y, hz.r + 12, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(hz.x, hz.y, hz.r * 0.62, 0, Math.PI * 2);
+              ctx.strokeStyle = isDark ? 'rgba(244,241,234,0.28)' : 'rgba(40,42,48,0.28)';
+              ctx.lineWidth = 1.4;
+              ctx.stroke();
+            }
+          }
+          state.hazards = state.hazards.filter((hz) => hz.x > -60 && !hz.hit);
 
           for (const r of state.rings) {
             ctx.save();
@@ -1554,16 +1790,26 @@
         state.mode = 'preview';
         state.t = 0;
         state.rings = [];
+        state.gems = [];
+        state.hazards = [];
         state.particles = [];
         state.popups = [];
         state.ringsCleared = 0;
         state.score = 0;
         state.level = 1;
+        state.lives = 3;
+        state.orbY = 0.48;
+        state.orbVel = 0;
+        state.holdingLift = false;
+        state.holdingDrop = false;
         state.streak = 1.0;
+        document.getElementById('gameover-overlay').classList.remove('open');
+        document.getElementById('control-hint').textContent = 'Hold Click / Space to Rise · Release to Glide · Press B for Shield';
         document.getElementById('hud-score').textContent = '0';
         document.getElementById('hud-rings').textContent = '0';
         document.getElementById('hud-streak').textContent = '1.0×';
         document.getElementById('hud-level').textContent = '1';
+        updateLivesHUD();
         const w = window.innerWidth, h = window.innerHeight;
         spawnRing(w, h, w * 0.44);
         spawnRing(w, h, w * 0.68);
