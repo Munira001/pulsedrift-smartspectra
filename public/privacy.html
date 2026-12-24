@@ -44,7 +44,7 @@
   <h2>4. Optional SmartSpectra AI Insights &amp; Local Voice Guide</h2>
   <ul>
     <li><strong>SmartSpectra LLM Insights:</strong> Only when you click <em>Ask Calm Guide</em> during a live session does PulseDrift call <code>sdk.requestInsight()</code> on Presage's built-in SDK insight engine.</li>
-    <li><strong>Local Voice Guide:</strong> Spoken breathing cues use your browser's built-in on-device <code>SpeechSynthesis</code> API — no microphone is accessed and no voice audio is recorded or sent anywhere.</li>
+    <li><strong>Local Voice Guide &amp; Push-to-Talk:</strong> Spoken breathing cues use your browser's on-device <code>SpeechSynthesis</code> API. Optional push-to-talk voice questions use your browser's built-in <code>SpeechRecognition</code> API only for the single utterance after you click <em>Speak</em> / <em>Ask by Voice</em> — PulseDrift never listens in the background and never records or stores voice audio.</li>
     <li><strong>Non-medical disclaimer:</strong> PulseDrift is strictly an interactive relaxation game and accessibility demo — not a medical device and not intended to diagnose, treat, cure, or prevent any condition.</li>
   </ul>
 

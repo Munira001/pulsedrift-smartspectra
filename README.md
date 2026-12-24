@@ -61,7 +61,8 @@ Live Horizon Canvas (60fps) + Frosted Sparkline Cards + Local Web Speech Voice G
 ## Accessibility & Wellbeing Design
 
 - **100% Hands-Free Play:** Entire experience is playable using only breathing, pulse steadiness, and blinking/smiling — zero keyboard or mouse required.
-- **Calm Voice Guide:** Local on-device `SpeechSynthesis` speaks soft inhale/exhale pacing cues and reads SmartSpectra reflections aloud (zero microphone access).
+- **Calm Voice Guide & Push-to-Talk Q&A:** Local `SpeechSynthesis` speaks soft inhale/exhale pacing cues and reads SmartSpectra reflections aloud; opt-in push-to-talk `SpeechRecognition` lets you speak questions out loud hands-free (only active on click, never in the background).
+- **Live Web Showcase:** [pulsedrift-smartspectra.vercel.app](https://pulsedrift-smartspectra.vercel.app) *(Guided Preview + Voice Q&A; run locally via `npm start` for full `@smartspectra/node-sdk` live camera sensing)*.
 - **Accessible Controls:** Built-in **Light / Dark mode**, **High Contrast**, **Reduced Motion**, and optional **Soft Harmonic Chimes**.
 
 ---

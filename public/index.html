@@ -512,6 +512,28 @@
       box-shadow: 0 0 18px rgba(220, 114, 92, 0.4);
     }
     .voice-orb.speaking { animation: voicePulse 1.1s ease-in-out infinite; }
+    .mic-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-solid);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s var(--ease);
+    }
+    .mic-btn:hover { transform: translateY(-1px); }
+    .mic-btn.listening {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #fff;
+      box-shadow: 0 0 0 6px rgba(220, 114, 92, 0.22);
+    }
     @keyframes voicePulse {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.32); box-shadow: 0 0 28px rgba(103, 151, 132, 0.6); }
@@ -820,6 +842,7 @@
           <button class="dock-btn primary" id="open-consent-dock" type="button">Live Camera</button>
           <button class="dock-btn" id="start-preview-dock" type="button">Guided Preview</button>
           <button class="dock-btn" id="btn-voice" type="button">Voice: Off</button>
+          <button class="dock-btn" id="btn-dock-mic" type="button" title="Push-to-talk: ask Calm Guide out loud">Ask by Voice</button>
           <button class="dock-btn" id="btn-audio" type="button">Chimes: Off</button>
           <button class="dock-btn" id="btn-contrast" type="button">Contrast</button>
           <button class="dock-btn" id="btn-motion" type="button">Calm Motion</button>
@@ -872,7 +895,11 @@
       </div>
       <p class="voice-quote" id="insight-text">“Enable Voice for soft spoken pacing cues, or ask Presage SmartSpectra for a live reflection on your breathing and pulse rhythm.”</p>
       <div class="voice-bar">
-        <input class="voice-input" id="insight-input" type="text" placeholder="Ask Calm Guide (e.g., How is my breathing rhythm right now?)" />
+        <button class="mic-btn" id="btn-mic" type="button" title="Click once and speak your question">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          <span id="mic-label">Speak</span>
+        </button>
+        <input class="voice-input" id="insight-input" type="text" placeholder="Speak or type to Calm Guide (e.g., How is my breathing right now?)" />
         <button class="eternal-pill solid" id="btn-ask-insight" type="button">
           Ask Calm Guide
           <span class="dot" aria-hidden="true">
@@ -926,7 +953,7 @@
           <li><strong>Explicit opt-in only:</strong> Camera starts solely after you check the consent box and halts immediately when you press <em>Stop &amp; Wipe</em>.</li>
           <li><strong>Zero retention:</strong> Raw camera frames and decoded SmartSpectra signals live strictly in temporary RAM — never written to disk or any database.</li>
           <li><strong>SDK telemetry off by default:</strong> <code>SmartSpectraSDK</code> initializes with <code>enableTelemetry: false</code>; you control optional diagnostics.</li>
-          <li><strong>Optional AI &amp; local voice:</strong> On-demand reflections use SmartSpectra's built-in <code>sdk.requestInsight()</code>; spoken cues run 100% on-device via browser speech synthesis with zero microphone access.</li>
+          <li><strong>Optional AI &amp; push-to-talk voice:</strong> On-demand reflections use SmartSpectra's built-in <code>sdk.requestInsight()</code>; spoken cues use browser speech synthesis and optional push-to-talk voice questions only activate on click (never in the background, zero audio stored).</li>
         </ul>
       </div>
     </section>
@@ -1549,27 +1576,114 @@
       modalStartLive.addEventListener('click', startLiveSmartSpectra);
       modal.addEventListener('click', (e) => { if (e.target === modal) closeConsentModal(); });
 
-      // Calm Voice & SmartSpectra Insight
+      // Calm Voice, Push-to-Talk Speech Recognition & SmartSpectra Insight
       const insightInput = document.getElementById('insight-input');
       const insightText = document.getElementById('insight-text');
       const insightSource = document.getElementById('insight-source');
+      const btnMic = document.getElementById('btn-mic');
+      const micLabel = document.getElementById('mic-label');
+      const btnDockMic = document.getElementById('btn-dock-mic');
+
+      function buildContextualPreviewReply(q) {
+        const lower = q.toLowerCase();
+        const b = state.breathRate ? `${state.breathRate.toFixed(1)} breaths per minute` : 'a gentle resting pace';
+        const p = state.pulseBpm ? `${Math.round(state.pulseBpm)} beats per minute` : 'a steady rhythm';
+        const h = state.harmony ? `${state.harmony} out of 100` : 'warming up';
+        if (/privacy|data|store|record|safe|camera/.test(lower)) {
+          return 'PulseDrift stores zero video, audio, or metrics — live SmartSpectra signals stay in temporary RAM and clear immediately when you click Stop and Wipe.';
+        }
+        if (/blink|shield|smile|hands|control|play|work/.test(lower)) {
+          return 'You play completely hands-free: inhale to lift the orb, exhale to glide down through rings, blink to raise a 4-second drift shield, and smile to widen upcoming rings.';
+        }
+        if (/pulse|heart|hrv|bpm/.test(lower)) {
+          return `Your current preview pulse is near ${p} with Calm Harmony at ${h}. Slow, even exhales help soften the horizon waves and grow your Calm Streak multiplier.`;
+        }
+        if (/reset|calm|stress|anxious|relax|tip|smooth/.test(lower)) {
+          return 'Try a 20-second reset: inhale gently through your nose for 4 counts, pause softly for 1, and exhale slowly for 6 counts as the orb glides down.';
+        }
+        return `Your current rhythm sits near ${b} with a pulse around ${p} (Calm Harmony ${h}). Soften your shoulders and lengthen each exhale by one slow count so the orb glides smoothly through the next ring.`;
+      }
+
       function requestCalmGuide(customQ) {
         const q = (customQ || insightInput.value || 'How is my breathing rhythm right now?').trim();
         insightInput.value = '';
         if (state.mode === 'live' && ws && ws.readyState === 1) {
-          insightSource.textContent = 'Thinking...';
-          insightText.textContent = '“Listening to your live SmartSpectra signals...”';
+          insightSource.textContent = 'SmartSpectra Thinking...';
+          insightText.textContent = `“${q}” — listening to your live SmartSpectra signals...`;
           ws.send(JSON.stringify({ type: 'requestInsight', prompt: `${q} Reply in two calm, encouraging, non-medical sentences.` }));
           return;
         }
-        const b = state.breathRate ? `${state.breathRate.toFixed(1)} breaths per minute` : 'a gentle resting pace';
-        const p = state.pulseBpm ? `${Math.round(state.pulseBpm)} bpm` : 'a steady rhythm';
-        const h = state.harmony ? `${state.harmony} out of 100` : 'warming up';
-        const reply = `Your rhythm sits near ${b} with a pulse around ${p} (Calm Harmony ${h}). Soften your shoulders and lengthen each exhale by one slow count so the orb glides effortlessly through the next ring.`;
-        insightSource.textContent = 'Preview Guide';
+        const reply = buildContextualPreviewReply(q);
+        insightSource.textContent = 'Preview Voice Guide';
         insightText.textContent = `“${reply}”`;
         speakCalm(reply, true);
       }
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let isListening = false;
+
+      function setListeningUI(active) {
+        isListening = active;
+        btnMic.classList.toggle('listening', active);
+        micLabel.textContent = active ? 'Listening...' : 'Speak';
+        btnDockMic.classList.toggle('active', active);
+        btnDockMic.textContent = active ? 'Listening...' : 'Ask by Voice';
+        guideOrb.classList.toggle('speaking', active);
+      }
+
+      function togglePushToTalk() {
+        if (!SpeechRec) {
+          insightSource.textContent = 'Type to Ask';
+          insightText.textContent = '“Voice input requires Chrome, Edge, or Safari — type your question below and I will still speak the answer aloud.”';
+          document.getElementById('voice-guide').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        if (isListening && recognition) {
+          try { recognition.stop(); } catch {}
+          setListeningUI(false);
+          return;
+        }
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          recognition = new SpeechRec();
+          recognition.lang = 'en-US';
+          recognition.continuous = false;
+          recognition.interimResults = true;
+          let finalTranscript = '';
+
+          recognition.onstart = () => {
+            setListeningUI(true);
+            insightSource.textContent = 'Listening...';
+            insightText.textContent = '“Listening — ask about your breathing, pulse, or a quick calm reset...”';
+          };
+          recognition.onresult = (event) => {
+            let interim = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const t = event.results[i][0].transcript;
+              if (event.results[i].isFinal) finalTranscript += t;
+              else interim += t;
+            }
+            insightInput.value = (finalTranscript || interim).trim();
+          };
+          recognition.onerror = (ev) => {
+            setListeningUI(false);
+            insightSource.textContent = 'Mic Ready';
+            insightText.textContent = `“Voice input paused (${ev.error}). Click Speak to try again or type your question below.”`;
+          };
+          recognition.onend = () => {
+            setListeningUI(false);
+            const spoken = (finalTranscript || insightInput.value).trim();
+            if (spoken) requestCalmGuide(spoken);
+          };
+          recognition.start();
+        } catch {
+          setListeningUI(false);
+        }
+      }
+
+      btnMic.addEventListener('click', togglePushToTalk);
+      btnDockMic.addEventListener('click', togglePushToTalk);
       document.getElementById('btn-ask-insight').addEventListener('click', () => requestCalmGuide());
       insightInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') requestCalmGuide(); });
       document.querySelectorAll('.insight-preset').forEach((b) => b.addEventListener('click', () => requestCalmGuide(b.dataset.q)));
