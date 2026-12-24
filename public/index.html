@@ -240,9 +240,20 @@
       transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
       pointer-events: auto;
     }
+    .hero-copy.drifting h1,
+    .hero-copy.drifting p {
+      opacity: 0;
+      transform: translateY(-24px);
+      pointer-events: none;
+      max-height: 0;
+      margin: 0;
+      overflow: hidden;
+    }
     .hero-copy.drifting {
-      opacity: 0.92;
-      transform: translateY(-28px);
+      transform: translateY(-130px);
+    }
+    .hero-copy h1, .hero-copy p {
+      transition: opacity 0.45s var(--ease), transform 0.45s var(--ease), max-height 0.45s var(--ease);
     }
     .hero-copy h1 {
       font-family: 'Newsreader', Georgia, serif;
@@ -297,16 +308,16 @@
       max-width: 1280px;
       width: 100%;
       margin: 0 auto;
-      padding: 0 36px 32px;
+      padding: 0 22px 24px;
       display: grid;
-      grid-template-columns: 272px 1fr 272px;
+      grid-template-columns: 232px 1fr 232px;
       align-items: end;
-      gap: 20px;
+      gap: 14px;
     }
 
     .nolla-float {
-      border-radius: 22px;
-      padding: 18px 20px;
+      border-radius: 20px;
+      padding: 14px 16px;
       background: var(--bg-glass);
       backdrop-filter: blur(28px);
       -webkit-backdrop-filter: blur(28px);
@@ -314,8 +325,9 @@
       box-shadow: var(--shadow-glass);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       transition: transform 0.35s var(--ease);
+      min-width: 0;
     }
     .nolla-float:hover { transform: translateY(-3px); }
     .nolla-top {
@@ -336,12 +348,13 @@
     }
     .nolla-num {
       font-family: 'Newsreader', Georgia, serif;
-      font-size: 34px;
+      font-size: 27px;
       font-weight: 400;
       letter-spacing: -0.025em;
       display: flex;
       align-items: baseline;
-      gap: 6px;
+      gap: 4px;
+      white-space: nowrap;
     }
     .nolla-num small {
       font-family: 'Plus Jakarta Sans', sans-serif;
@@ -834,8 +847,10 @@
       <!-- Center Apple Floating Glass Dock -->
       <div class="glass-dock-wrap">
         <div class="score-ribbon" aria-live="polite">
+          <span>Score<strong id="hud-score">0</strong></span>
           <span>Rings<strong id="hud-rings">0</strong></span>
           <span>Streak<strong id="hud-streak">1.0×</strong></span>
+          <span>Level<strong id="hud-level">1</strong></span>
           <span>Shield<strong id="hud-shield">Ready</strong></span>
         </div>
         <div class="glass-dock">
@@ -1115,7 +1130,11 @@
         shieldUntil: 0,
         ringBonusUntil: 0,
         ringsCleared: 0,
+        score: 0,
+        level: 1,
         streak: 1.0,
+        particles: [],
+        popups: [],
         historyHarmony: [],
         historyBreath: [],
         trail: [],
@@ -1220,13 +1239,21 @@
       window.addEventListener('resize', resize);
       resize();
 
-      function spawnRing(w, h) {
+      function spawnRing(w, h, customX) {
         state.rings.push({
-          x: w + 80,
-          y: h * (0.44 + Math.random() * 0.24),
-          radius: Date.now() < state.ringBonusUntil ? 58 : 46,
+          x: typeof customX === 'number' ? customX : w + 80,
+          y: h * (0.36 + Math.random() * 0.24),
+          radius: Date.now() < state.ringBonusUntil ? 64 : 52,
           cleared: false,
         });
+      }
+
+      function burstParticles(x, y, color) {
+        for (let i = 0; i < 16; i++) {
+          const a = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
+          const sp = 55 + Math.random() * 110;
+          state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color });
+        }
       }
 
       let last = performance.now(), ringTimer = 0, previewTick = 0;
@@ -1342,21 +1369,28 @@
           ctx.stroke();
         }
 
-        // Luminous Rings
+        // Luminous Light-Gate Rings + Particle Bursts + Score Popups
         if (state.mode !== 'idle') {
           ringTimer += dt;
-          if (ringTimer >= 2.45) { ringTimer = 0; spawnRing(w, h); }
-          const rSpd = reducedMotion ? 90 : 152;
+          if (ringTimer >= 1.85) { ringTimer = 0; spawnRing(w, h); }
+          const rSpd = reducedMotion ? 115 : 178 + (state.level - 1) * 14;
           for (const r of state.rings) {
             r.x -= rSpd * dt;
-            if (!r.cleared && Math.abs(r.x - orbX) < 24) {
-              const hit = shieldActive ? r.radius + 40 : r.radius + 16;
+            if (!r.cleared && Math.abs(r.x - orbX) < 28) {
+              const hit = shieldActive ? r.radius + 44 : r.radius + 20;
               if (Math.abs(r.y - orbY) <= hit) {
                 r.cleared = true;
                 state.ringsCleared += 1;
                 state.streak = Math.min(3.0, Number((state.streak + 0.1).toFixed(1)));
+                const pts = Math.round(10 * state.streak);
+                state.score += pts;
+                state.level = 1 + Math.floor(state.ringsCleared / 5);
+                document.getElementById('hud-score').textContent = String(state.score);
                 document.getElementById('hud-rings').textContent = String(state.ringsCleared);
                 document.getElementById('hud-streak').textContent = `${state.streak.toFixed(1)}×`;
+                document.getElementById('hud-level').textContent = String(state.level);
+                burstParticles(r.x, r.y, isDark ? '#82b5a1' : '#548e78');
+                state.popups.push({ x: orbX + 18, y: orbY - 26, text: `+${pts}`, life: 1 });
                 playChime(432 + Math.min(260, state.ringsCleared * 18));
               }
             }
@@ -1365,21 +1399,60 @@
 
           for (const r of state.rings) {
             ctx.save();
+            // Outer warm volumetric glow
             ctx.beginPath();
-            ctx.ellipse(r.x, r.y, 15, r.radius, 0, 0, Math.PI * 2);
-            ctx.lineWidth = 9;
-            ctx.strokeStyle = r.cleared ? 'rgba(103,151,132,0.22)' : 'rgba(220,114,92,0.18)';
+            ctx.ellipse(r.x, r.y, 18, r.radius, 0, 0, Math.PI * 2);
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = r.cleared ? 'rgba(103,151,132,0.28)' : 'rgba(220,114,92,0.26)';
             ctx.stroke();
 
+            // Crisp luminous gate ring
             ctx.beginPath();
-            ctx.ellipse(r.x, r.y, 15, r.radius, 0, 0, Math.PI * 2);
-            ctx.lineWidth = 2.2;
+            ctx.ellipse(r.x, r.y, 18, r.radius, 0, 0, Math.PI * 2);
+            ctx.lineWidth = 3.2;
             ctx.strokeStyle = r.cleared
-              ? (isDark ? 'rgba(130,181,161,0.96)' : 'rgba(84,142,120,0.96)')
-              : (isDark ? 'rgba(236,192,146,0.86)' : 'rgba(220,114,92,0.86)');
+              ? (isDark ? 'rgba(130,181,161,0.98)' : 'rgba(66,134,110,0.98)')
+              : (isDark ? 'rgba(244,196,144,0.95)' : 'rgba(218,104,80,0.96)');
             ctx.stroke();
+
+            // Inner glowing target star (shows players where to aim their breath!)
+            if (!r.cleared) {
+              ctx.beginPath();
+              ctx.arc(r.x, r.y, 4.5, 0, Math.PI * 2);
+              ctx.fillStyle = isDark ? 'rgba(255,244,226,0.9)' : 'rgba(220,114,92,0.85)';
+              ctx.fill();
+            }
             ctx.restore();
           }
+
+          // Update & draw ring-clear particle bursts
+          for (const p of state.particles) {
+            p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.4;
+            if (p.life > 0) {
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.life);
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, 3.2 * p.life, 0, Math.PI * 2);
+              ctx.fillStyle = p.color;
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+          state.particles = state.particles.filter((p) => p.life > 0);
+
+          // Floating +10 score popups
+          for (const pop of state.popups) {
+            pop.y -= 38 * dt; pop.life -= dt * 0.95;
+            if (pop.life > 0) {
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, pop.life);
+              ctx.font = 'italic 500 22px "Newsreader", Georgia, serif';
+              ctx.fillStyle = isDark ? '#f4f1ea' : '#141413';
+              ctx.fillText(pop.text, pop.x, pop.y);
+              ctx.restore();
+            }
+          }
+          state.popups = state.popups.filter((pop) => pop.life > 0);
 
           const nextPhase = state.breathWave > 0.25 ? 'inhale' : state.breathWave < -0.25 ? 'exhale' : '';
           document.getElementById('cue-label').textContent =
@@ -1444,15 +1517,21 @@
 
         state.mode = 'idle';
         state.rings = [];
+        state.particles = [];
+        state.popups = [];
         state.ringsCleared = 0;
+        state.score = 0;
+        state.level = 1;
         state.streak = 1.0;
         state.firstHarmony = null;
         state.harmony = null;
         state.historyHarmony = [];
         state.historyBreath = [];
         heroCopy.classList.remove('drifting');
+        document.getElementById('hud-score').textContent = '0';
         document.getElementById('hud-rings').textContent = '0';
         document.getElementById('hud-streak').textContent = '1.0×';
+        document.getElementById('hud-level').textContent = '1';
         document.getElementById('val-harmony').textContent = '—';
         document.getElementById('val-breath').textContent = '—';
         document.getElementById('val-pulse').textContent = '—';
@@ -1475,8 +1554,20 @@
         state.mode = 'preview';
         state.t = 0;
         state.rings = [];
+        state.particles = [];
+        state.popups = [];
         state.ringsCleared = 0;
+        state.score = 0;
+        state.level = 1;
         state.streak = 1.0;
+        document.getElementById('hud-score').textContent = '0';
+        document.getElementById('hud-rings').textContent = '0';
+        document.getElementById('hud-streak').textContent = '1.0×';
+        document.getElementById('hud-level').textContent = '1';
+        const w = window.innerWidth, h = window.innerHeight;
+        spawnRing(w, h, w * 0.44);
+        spawnRing(w, h, w * 0.68);
+        spawnRing(w, h, w * 0.92);
         heroCopy.classList.add('drifting');
         statusDot.className = 'status-dot preview';
         cueSub.textContent = 'Guided Preview active — run locally with @smartspectra/node-sdk for live camera sensing.';
