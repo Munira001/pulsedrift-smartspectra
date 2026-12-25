@@ -12,6 +12,7 @@ const {
   SmartSpectraLogLevel,
   ProcessingStatus,
   PixelFormat,
+  FrameTransform,
   ValidationCode,
   breathingMetrics,
   cardioMetrics,
@@ -150,17 +151,21 @@ wss.on('connection', (ws) => {
       const height = buf.readUInt32LE(4);
       const tsMs = buf.readDoubleLE(8);
       const pixels = buf.subarray(16);
-      const expectedBytes = width * height * 4;
-      if (width === 0 || height === 0 || pixels.length < expectedBytes) return;
+      const isRgba = pixels.length >= width * height * 4;
+      const isRgb = !isRgba && pixels.length >= width * height * 3;
+      if (width === 0 || height === 0 || (!isRgba && !isRgb)) return;
 
       let tsUs = Math.round(tsMs * 1000);
       if (tsUs <= lastTimestampUs) tsUs = lastTimestampUs + 33333;
       lastTimestampUs = tsUs;
 
       try {
-        activeSdk.sendFrame(pixels, width, height, width * 4, PixelFormat.kRGBA, tsUs);
+        const stride = isRgba ? width * 4 : width * 3;
+        const fmt = isRgba ? PixelFormat.kRGBA : PixelFormat.kRGB;
+        activeSdk.sendFrame(pixels, width, height, stride, fmt, tsUs);
         frameCount += 1;
       } catch (err) {
+        console.error('[SmartSpectra sendFrame error]', err.message);
         sendJson({ type: 'error', message: err.message || 'Frame submission failed' });
       }
       return;
@@ -196,11 +201,12 @@ wss.on('connection', (ws) => {
           apiKey,
           requestedMetrics,
           enableAccumulatedOutput: false,
-          logLevel: SmartSpectraLogLevel.kWarning,
+          logLevel: SmartSpectraLogLevel.kInfo,
           enableTelemetry,
         });
 
         sdk.on('processingStatus', (status) => {
+          console.log('[SmartSpectra status]', STATUS_LABELS[status] || status);
           sendJson({
             type: 'processingStatus',
             status,
@@ -242,6 +248,7 @@ wss.on('connection', (ws) => {
         });
 
         sdk.on('error', (code, message, retryable) => {
+          console.error('[SmartSpectra error]', code, message, 'retryable=', retryable);
           sendJson({ type: 'error', code, message, retryable: Boolean(retryable) });
         });
 
@@ -249,7 +256,7 @@ wss.on('connection', (ws) => {
         if (mode === 'native-camera') {
           sdk.useCamera(CameraSelection.default, { width: 640, height: 480, fps: 30 });
         } else {
-          sdk.useCustomInput();
+          sdk.useCustomInput(FrameTransform.kNone);
         }
 
         sdk.start();

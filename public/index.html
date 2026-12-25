@@ -1123,7 +1123,7 @@
     <video id="webcam-video" autoplay playsinline muted></video>
     <span>RAM-ONLY</span>
   </div>
-  <canvas id="capture-canvas" width="320" height="240" style="display:none"></canvas>
+  <canvas id="capture-canvas" width="640" height="480" style="display:none"></canvas>
 
   <!-- Explicit Camera Consent Modal -->
   <div class="modal-backdrop" id="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title">
@@ -2149,23 +2149,41 @@
           try { msg = JSON.parse(ev.data); } catch { return; }
           if (msg.type === 'started') {
             state.mode = 'live';
+            state.rings = [];
+            state.gems = [];
+            state.hazards = [];
+            state.ringsCleared = 0;
+            state.score = 0;
+            state.level = 1;
+            state.lives = 3;
+            state.streak = 1.0;
+            updateLivesHUD();
+            const w = window.innerWidth, h = window.innerHeight;
+            spawnRing(w, h, w * 0.52);
+            spawnRing(w, h, w * 0.80);
             heroCopy.classList.add('drifting');
             statusDot.className = 'status-dot live';
             cueSub.textContent = 'Live Presage SmartSpectra sensing active (RAM-only).';
+            document.getElementById('control-hint').textContent = 'Breathe slowly to fly · Blink for 4s Shield';
             document.getElementById('validation-hint').textContent = 'Center face';
             const cw = captureCanvas.width, ch = captureCanvas.height;
             const header = new ArrayBuffer(16), hv = new DataView(header);
             hv.setUint32(0, cw, true); hv.setUint32(4, ch, true);
+            const pkt = new Uint8Array(16 + cw * ch * 3);
             captureTimer = setInterval(() => {
-              if (!ws || ws.readyState !== 1 || ws.bufferedAmount > 524288) return;
+              if (!ws || ws.readyState !== 1 || ws.bufferedAmount > 6 * 1024 * 1024) return;
+              if (webcamVideo.readyState < 2) return;
               captureCtx.drawImage(webcamVideo, 0, 0, cw, ch);
-              const img = captureCtx.getImageData(0, 0, cw, ch);
+              const rgba = captureCtx.getImageData(0, 0, cw, ch).data;
               hv.setFloat64(8, performance.now(), true);
-              const pkt = new Uint8Array(16 + img.data.byteLength);
               pkt.set(new Uint8Array(header), 0);
-              pkt.set(img.data, 16);
+              for (let s = 0, d = 16; s < rgba.length; s += 4, d += 3) {
+                pkt[d] = rgba[s];
+                pkt[d + 1] = rgba[s + 1];
+                pkt[d + 2] = rgba[s + 2];
+              }
               ws.send(pkt.buffer);
-            }, 66);
+            }, 33);
           } else if (msg.type === 'metrics' && msg.signals) {
             pushSignal(msg.signals, 'Live SDK');
           } else if (msg.type === 'insight' && msg.text) {
