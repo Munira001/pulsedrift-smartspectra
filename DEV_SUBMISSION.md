@@ -23,7 +23,7 @@ PulseDrift also integrates **Presage SmartSpectra's built-in LLM Insights (`sdk.
 
 ## Demo Video
 
-{% loom 091588d7e0944c19be12c2faa7cf5709 %}
+{% embed https://www.loom.com/share/091588d7e0944c19be12c2faa7cf5709 %}
 
 Direct link: **[Watch the live PulseDrift SmartSpectra demo on Loom](https://www.loom.com/share/091588d7e0944c19be12c2faa7cf5709)**
 
