@@ -2,6 +2,7 @@
 
 require('dotenv').config();
 
+const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const express = require('express');
@@ -14,11 +15,30 @@ const {
   PixelFormat,
   FrameTransform,
   ValidationCode,
+  MetricType,
   breathingMetrics,
   cardioMetrics,
   faceMetrics,
   decodeMetrics,
 } = require('@smartspectra/node-sdk');
+
+// On Windows, SmartSpectra's native MediaPipe LocalFileContentsCalculator can
+// resolve smartspectra_manifest.json's relative resource_root_dir (".") against
+// process.cwd(). Align cwd to the native SDK package root so bundled .tflite
+// models under graph/models/ always resolve cleanly.
+try {
+  const nativePkgName = `@smartspectra/node-sdk-${process.platform}-${process.arch}/package.json`;
+  const nativePkgDir = path.dirname(require.resolve(nativePkgName));
+  const modelsDir = path.join(nativePkgDir, 'graph', 'models');
+  const modelFiles = fs.existsSync(modelsDir) ? fs.readdirSync(modelsDir) : [];
+  console.log(`[SmartSpectra native] ${nativePkgDir} (${modelFiles.length} models)`);
+  if (process.platform === 'win32') {
+    process.chdir(nativePkgDir);
+    console.log(`[SmartSpectra native] Set Windows cwd -> ${process.cwd()}`);
+  }
+} catch (err) {
+  console.warn('[SmartSpectra native] Could not inspect native model dir:', err.message);
+}
 
 const PORT = Number(process.env.PORT || 3080);
 
@@ -193,7 +213,14 @@ wss.on('connection', (ws) => {
       frameCount = 0;
       lastTimestampUs = 0;
 
-      const requestedMetrics = [...breathingMetrics, ...cardioMetrics, ...faceMetrics];
+      const requestedMetrics = [
+        MetricType.CHEST_BREATHING,
+        MetricType.ABDOMEN_BREATHING,
+        MetricType.BREATHING_RATE,
+        MetricType.PULSE_RATE,
+        MetricType.HRV,
+        MetricType.BLINKING,
+      ];
       const enableTelemetry = Boolean(msg.enableTelemetry);
 
       try {
