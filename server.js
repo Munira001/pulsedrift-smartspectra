@@ -136,6 +136,10 @@ app.post('/api/wipe', async (_req, res) => {
   res.json({ ok: true, wiped: true, message: 'Camera stopped and in-memory session state cleared.' });
 });
 
+app.get('/health', (_req, res) => {
+  res.status(200).json({ ok: true, sdkVersion: SmartSpectraSDK.version || '3.5.0' });
+});
+
 app.get('/privacy', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'privacy.html'));
 });
@@ -331,6 +335,10 @@ wss.on('connection', (ws) => {
 });
 
 process.on('SIGINT', async () => {
+  await teardownSdk();
+  process.exit(0);
+});
+process.on('SIGTERM', async () => {
   await teardownSdk();
   process.exit(0);
 });

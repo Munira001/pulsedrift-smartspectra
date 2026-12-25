@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: pulsedrift-smartspectra
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "3080"
+      - key: SMARTSPECTRA_API_KEY
+        sync: false
