@@ -1,11 +1,17 @@
 <p align="center">
   <h1>PulseDrift</h1>
-  <p><strong>Hands-free, bio-reactive horizon game &amp; calm breathing companion powered by the Presage SmartSpectra SDK.</strong><br/>
-  Steer a luminous orb with your live <strong>breathing wave</strong>, calm the ocean swell with your <strong>pulse &amp; HRV</strong>, and raise a drift-shield with a <strong>blink</strong> — zero controller required.</p>
+  <p><strong>Hands-free, bio-reactive Sky Glider game &amp; calm breathing companion powered by the Presage SmartSpectra SDK.</strong><br/>
+  Steer a sky-glider bird through ancient stone gates with your live <strong>breathing wave</strong>, unlock a <strong>2× Calm Zone Bonus</strong> with steady <strong>pulse &amp; HRV</strong>, and shatter dark monoliths with a <strong>blink shield</strong> — zero controller required.</p>
 </p>
 
 <p align="center">
-  <img src="docs/pulsedrift-hero.png" alt="PulseDrift — Eternal & Nolla inspired hands-free bio-reactive horizon" width="100%" />
+  <a href="https://pulsedrift-smartspectra.onrender.com"><strong>Live App (Render)</strong></a> ·
+  <a href="https://pulsedrift-smartspectra.vercel.app"><strong>Live Frontend (Vercel)</strong></a> ·
+  <a href="https://pulsedrift-smartspectra.onrender.com/privacy"><strong>Consent &amp; Privacy Policy</strong></a>
+</p>
+
+<p align="center">
+  <img src="docs/pulsedrift-hero.png" alt="PulseDrift — Hands-free bio-reactive Sky Glider powered by Presage SmartSpectra" width="100%" />
 </p>
 
 ---
@@ -16,80 +22,65 @@ PulseDrift integrates **`@smartspectra/node-sdk` (v3.5.0)** using all three core
 
 | SmartSpectra Signal | Protobuf Field | Real-Time Effect in PulseDrift |
 |---|---|---|
-| **Chest Breathing Wave & Rate** | `breathing.upperTrace`, `breathing.rate` | Lifts the orb on inhale, glides it down on exhale through luminous horizon rings |
-| **Pulse Rate & HRV** | `cardio.pulse.rate`, `cardio.hrv.rmssd` | Calms ocean swell turbulence, expands the diffused aura, and raises Calm Streak (`1.0× → 3.0×`) |
-| **Blinking & Expressions** | `face.blinking`, `face.expression` | **Blink** raises a 4s drift-shield; **Smile** widens upcoming rings for true zero-hands accessibility |
-| **SmartSpectra AI Reflection** | `sdk.requestInsight()` + `insight` event | On-demand, non-medical calm reflection spoken aloud by the local browser Voice Guide |
-
----
-
-## Visual Showcase
-
-<table>
-  <tr>
-    <td width="50%">
-      <strong>Live Telemetry Sparklines &amp; Horizon</strong><br/><br/>
-      <img src="docs/pulsedrift-sparklines.png" alt="Live Calm Harmony, Breathing Pace, and Pulse sparklines" width="100%" />
-    </td>
-    <td width="50%">
-      <strong>Calm Voice Guide &amp; SmartSpectra AI Reflection</strong><br/><br/>
-      <img src="docs/pulsedrift-voice-guide.png" alt="Calm Voice & SmartSpectra Insight card" width="100%" />
-    </td>
-  </tr>
-</table>
+| **Chest Breathing Wave & Rate** | `breathing.upperTrace`, `breathing.rate` | **Inhale** lifts the Sky Glider through stone gates (`+10+`); **exhale** glides down for golden shards (`+5`); slow `5–10 br/m` breathing unlocks a **2× Calm Zone Bonus** |
+| **Pulse Rate & HRV** | `cardio.pulse.rate`, `cardio.hrv` | Drives the **0–100 Calm Harmony** score, calms sky turbulence, and raises your Calm Streak multiplier (`1.0× → 3.0×`) |
+| **Blinking & Expressions** | `face.blinking`, `face.expression` | **Blink** raises a 4-second Shield to shatter dark monoliths (`+15`); **Smile** widens upcoming stone gates for true zero-hands accessibility |
+| **SmartSpectra AI Reflection** | `sdk.requestInsight()` + `insight` event | On-demand, non-medical calm reflection spoken aloud by the on-device browser Voice Guide |
 
 ---
 
 ## Architecture
 
 ```text
-Browser Webcam (getUserMedia, RGBA 320x240 @ 15fps)
-   │  explicit opt-in consent gate + WebSocket binary frame stream
+Browser Webcam (getUserMedia, 640×480 RGB @ 30fps)
+   │  explicit opt-in consent gate + encrypted WebSocket (WSS) binary frame stream
    ▼
-Node.js + Express + ws (server.js)
+Node.js + Express + ws (server.js — Docker on Render or local `npm start`)
    │  @smartspectra/node-sdk (v3.5.0)
-   │  • sdk.useCustomInput() + sdk.sendFrame(rgba, w, h, stride, PixelFormat.kRGBA, tsUs)
-   │  • sdk.useCamera(CameraSelection.default) also supported
-   │  • requestedMetrics: [...breathingMetrics, ...cardioMetrics, ...faceMetrics]
+   │  • sdk.useCustomInput() + sdk.sendFrame(rgb, 640, 480, 1920, PixelFormat.kRGB, tsUs, FrameTransform.kNone)
+   │  • sdk.useCamera(CameraSelection.default) also supported locally
+   │  • requestedMetrics: core breathing, cardio, and face metrics
    │  • sdk.requestInsight(prompt) → 'insight' event
    ▼
-Live Horizon Canvas (60fps) + Frosted Sparkline Cards + Local Web Speech Voice Guide
+Live Sky Glider Canvas (60fps) + Frosted Sparkline Cards + On-Device Web Speech Voice Guide
 ```
 
 ---
 
 ## Accessibility & Wellbeing Design
 
-- **100% Hands-Free Play:** Entire experience is playable using only breathing, pulse steadiness, and blinking/smiling — zero keyboard or mouse required.
-- **Calm Voice Guide & Push-to-Talk Q&A:** Local `SpeechSynthesis` speaks soft inhale/exhale pacing cues and reads SmartSpectra reflections aloud; opt-in push-to-talk `SpeechRecognition` lets you speak questions out loud hands-free (only active on click, never in the background).
-- **Live Web Showcase:** [pulsedrift-smartspectra.vercel.app](https://pulsedrift-smartspectra.vercel.app) *(Guided Preview + Voice Q&A; run locally via `npm start` for full `@smartspectra/node-sdk` live camera sensing)*.
-- **Accessible Controls:** Built-in **Light / Dark mode**, **High Contrast**, **Reduced Motion**, and optional **Soft Harmonic Chimes**.
+- **100% Hands-Free Play:** Entire game is playable using only breathing, pulse steadiness, and blinking/smiling — zero keyboard or mouse required *(with an optional **Play Game** keyboard/mouse preview for visitors without a webcam)*.
+- **Calm Voice Guide & Push-to-Talk Q&A:** On-device `SpeechSynthesis` speaks soft inhale/exhale pacing cues and reads SmartSpectra reflections aloud; opt-in push-to-talk `SpeechRecognition` lets you ask questions out loud hands-free (only active for one utterance after a click, never in the background).
+- **Session Summary & Instant Kill Switch:** Clicking **`× End`** on the corner video or **`End & Wipe`** immediately stops camera capture, tears down the SDK session, wipes RAM, and shows a **Before → After Calm Harmony** summary.
+- **Accessible Controls:** Built-in **Light / Dark mode**, **High Contrast**, **Calm Motion (Reduced Motion)**, and optional **Soft Harmonic Chimes**.
 
 ---
 
 ## Consent & Data Handling
 
-- **Explicit Opt-In Gate:** No camera frame is ever captured until you check the consent box in the Camera Consent modal.
-- **Zero Storage & Zero Retention:** Raw frames and decoded SmartSpectra signals exist strictly in temporary RAM; nothing is written to disk or any database. Clicking **Stop & Wipe** halts capture, destroys the SDK session, and clears all memory immediately.
+- **Explicit Opt-In Gate:** No camera permission is requested and no frame is captured until you check the consent box in the Camera Consent modal and click **Enable Live Camera**.
+- **Hosted vs. Local Frame Transport:** On the hosted deployment ([pulsedrift-smartspectra.onrender.com](https://pulsedrift-smartspectra.onrender.com) / [pulsedrift-smartspectra.vercel.app](https://pulsedrift-smartspectra.vercel.app)), 640×480 RGB camera frames stream over encrypted WebSocket (`wss://`) to our Render container running `@smartspectra/node-sdk` strictly in RAM. When run locally via `npm start`, frames never leave `localhost`.
+- **Zero Storage & Zero Retention:** Raw frames and decoded SmartSpectra signals exist strictly in temporary RAM; nothing is written to disk, `localStorage`, or any database. Clicking **`× End`** or **`End & Wipe`** halts capture, calls `sdk.stopAsync()` + `sdk.destroy()`, and clears all in-memory telemetry immediately.
 - **SDK Telemetry Off by Default:** `SmartSpectraSDK` initializes with `enableTelemetry: false`; users can optionally opt into Presage diagnostic telemetry in the consent modal.
-- **Non-Medical Disclaimer:** PulseDrift is an interactive game and everyday relaxation experience — not a medical device and not intended for diagnosis, treatment, or medical decision-making.
+- **Non-Medical Disclaimer:** PulseDrift is an interactive game and everyday relaxation/accessibility experience — not a medical device and not intended for diagnosis, treatment, or medical decision-making.
 
 ---
 
 ## Quick Start (Windows, macOS Apple Silicon, Linux)
 
-### Prerequisites
-- **Node.js >= 20** (Node 24 LTS recommended)
-- A free **Presage SmartSpectra API key** from [physiology.presagetech.com](https://physiology.presagetech.com)
+### Option 1: Try Live Online (No `npm` Required)
+Open **[pulsedrift-smartspectra.onrender.com](https://pulsedrift-smartspectra.onrender.com)** (or **[pulsedrift-smartspectra.vercel.app](https://pulsedrift-smartspectra.vercel.app)**), click **Live Camera**, review & confirm the Camera Consent modal, and click **Enable Live Camera**.
 
-### Run Locally
+### Option 2: Run 100% Locally
+**Prerequisites:** Node.js >= 20 and a free Presage SmartSpectra API key from [physiology.presagetech.com](https://physiology.presagetech.com).
+
 ```bash
 git clone https://github.com/Munira001/pulsedrift-smartspectra.git
 cd pulsedrift-smartspectra
 npm install
 cp .env.example .env
-# Paste your SMARTSPECTRA_API_KEY into .env (or enter it in the in-app Consent modal)
+# Add SMARTSPECTRA_API_KEY=<your key> to .env
 npm start
 ```
 
-Open **`http://localhost:3080`** in Chrome, Safari, or Edge, click **Start Live Camera**, review & confirm the Camera Consent modal, and breathe slowly to guide the orb through the rings.
+Open **`http://localhost:3080`** in Chrome, Safari, or Edge, click **Live Camera**, review & confirm the Camera Consent modal, and breathe slowly to guide the Sky Glider through the stone gates.

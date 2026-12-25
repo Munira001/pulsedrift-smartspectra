@@ -31,11 +31,12 @@
   <h2>1. Explicit Camera Consent</h2>
   <p>PulseDrift never activates your camera automatically. Capture begins only after you explicitly check the consent box in the Camera Consent modal and click <strong>Enable Live Camera</strong>.</p>
 
-  <h2>2. Zero Storage &amp; Zero Retention</h2>
+  <h2>2. Frame Transport, Zero Storage &amp; Zero Retention</h2>
   <ul>
-    <li>No raw camera frames, screenshots, or video recordings are ever written to disk or uploaded to a database.</li>
-    <li>Decoded SmartSpectra metrics (breathing rate, breathing trace, pulse rate, HRV, blinking, and expressions) exist strictly in temporary RAM for the active session.</li>
-    <li>Clicking <strong>Stop &amp; Wipe</strong> immediately halts camera capture, tears down the SmartSpectra SDK instance, and clears all in-memory telemetry.</li>
+    <li><strong>Hosted vs. Local Processing:</strong> When using the live hosted deployment (<code>pulsedrift-smartspectra.onrender.com</code> / <code>pulsedrift-smartspectra.vercel.app</code>), 640×480 RGB camera frames stream over encrypted WebSocket (<code>wss://</code>) to our Render container running <code>@smartspectra/node-sdk</code> in RAM. When run locally via <code>npm start</code>, frames remain strictly on <code>localhost</code>.</li>
+    <li><strong>Zero Storage:</strong> No raw camera frames, screenshots, or video recordings are ever written to disk, localStorage, or any database.</li>
+    <li><strong>RAM-Only Telemetry:</strong> Decoded SmartSpectra metrics (breathing rate, breathing trace, pulse rate, HRV, blinking, and expressions) exist strictly in temporary RAM for the active session.</li>
+    <li><strong>Instant Deletion:</strong> Clicking <strong>× End</strong> or <strong>End &amp; Wipe</strong> immediately halts camera capture, calls <code>sdk.stopAsync()</code> + <code>sdk.destroy()</code> on the backend, and clears all in-memory telemetry.</li>
   </ul>
 
   <h2>3. Presage SmartSpectra SDK Telemetry</h2>

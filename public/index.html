@@ -935,7 +935,7 @@
         </div>
       </div>
       <div class="hero-side right">
-        Zero storage,<br /><em>RAM-only</em><br />local sensing
+        Zero storage,<br /><em>RAM-only</em><br />live sensing
       </div>
     </div>
 
@@ -1117,7 +1117,7 @@
         </div>
         <ul class="privacy-points">
           <li><strong>Explicit opt-in only:</strong> Camera starts solely after you check the consent box and halts immediately when you press <em>Stop &amp; Wipe</em>.</li>
-          <li><strong>Zero retention:</strong> Camera frames and live physiological readings stay strictly in temporary memory — never written to disk or any database.</li>
+          <li><strong>Zero retention:</strong> Camera frames stream over encrypted WebSocket (WSS) to the active SmartSpectra server (hosted on Render or local via <code>npm start</code>) and stay strictly in temporary RAM — never written to disk or any database.</li>
           <li><strong>Diagnostics off by default:</strong> Optional diagnostic sharing starts turned off and is always under your control.</li>
           <li><strong>Optional AI &amp; push-to-talk voice:</strong> Calm reflections are generated only when you ask; spoken cues run on-device and push-to-talk voice questions only listen for one utterance after a click (never in the background, zero audio stored).</li>
         </ul>
@@ -1132,7 +1132,7 @@
       <a href="#how-it-works">How It Works</a>
       <a href="/privacy">Privacy &amp; Consent Policy</a>
     </div>
-    <p class="footer-note">Powered locally by Presage SmartSpectra. PulseDrift is an interactive game and everyday relaxation experience — not a medical device and not intended for diagnosis or treatment.</p>
+    <p class="footer-note">Powered by Presage SmartSpectra (RAM-only, zero storage). PulseDrift is an interactive game and everyday relaxation experience — not a medical device and not intended for diagnosis or treatment.</p>
     <div class="footer-year">© 2026 PulseDrift</div>
   </footer>
 
@@ -1152,7 +1152,7 @@
       <div class="consent-box">
         <label class="consent-row">
           <input type="checkbox" id="chk-consent" />
-          <span><strong>I consent to live camera sensing</strong> for breathing pace, pulse rate, HRV, and blinking/expressions. No video or metrics are saved, and I can stop &amp; wipe immediately at any time.</span>
+          <span><strong>I consent to live camera sensing</strong> for breathing pace, pulse rate, HRV, and blinking/expressions. Frames stream over encrypted WebSocket to the active SmartSpectra server (hosted or local), stay in RAM only with zero storage, and wipe immediately on End &amp; Wipe.</span>
         </label>
         <label class="consent-row">
           <input type="checkbox" id="chk-telemetry" />
@@ -2169,7 +2169,7 @@
         spawnRing(w, h, w * 0.92);
         heroCopy.classList.add('drifting');
         statusDot.className = 'status-dot preview';
-        cueSub.textContent = 'Guided Preview active — run locally with @smartspectra/node-sdk for live camera sensing.';
+        cueSub.textContent = 'Guided Preview active — click Live Camera for real-time Presage SmartSpectra sensing.';
         document.getElementById('validation-hint').textContent = 'Preview mode';
         btnStopWipe.style.display = 'inline-flex';
       }
