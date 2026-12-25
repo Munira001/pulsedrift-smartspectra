@@ -23,10 +23,9 @@ PulseDrift also integrates **Presage SmartSpectra's built-in LLM Insights (`sdk.
 
 ## Demo Video
 
-> **TODO before publishing:** Paste your 35–45 second live webcam demo video URL (YouTube / Loom / DEV video) showing:
-> 1. Checking the Camera Consent modal & clicking **Enable Live Camera**
-> 2. Live SmartSpectra breathing rate (`br/m`), pulse (`bpm`), HRV, and Calm Harmony updating as you steer the Sky Glider
-> 3. Clicking **`× End`** / **End & Wipe** to show the Session Summary and instant RAM wipe
+{% loom 091588d7e0944c19be12c2faa7cf5709 %}
+
+Direct link: **[Watch the live PulseDrift SmartSpectra demo on Loom](https://www.loom.com/share/091588d7e0944c19be12c2faa7cf5709)**
 
 ![PulseDrift Sky Glider](https://raw.githubusercontent.com/Munira001/pulsedrift-smartspectra/main/docs/pulsedrift-hero.png)
 

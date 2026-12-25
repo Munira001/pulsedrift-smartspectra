@@ -7,6 +7,7 @@
 <p align="center">
   <a href="https://pulsedrift-smartspectra.onrender.com"><strong>Live App (Render)</strong></a> ·
   <a href="https://pulsedrift-smartspectra.vercel.app"><strong>Live Frontend (Vercel)</strong></a> ·
+  <a href="https://www.loom.com/share/091588d7e0944c19be12c2faa7cf5709"><strong>Live Demo Video (Loom)</strong></a> ·
   <a href="https://pulsedrift-smartspectra.onrender.com/privacy"><strong>Consent &amp; Privacy Policy</strong></a>
 </p>
 
