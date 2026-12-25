@@ -547,21 +547,21 @@
 
     .cam-pip {
       position: fixed;
-      bottom: 24px;
-      right: 24px;
-      width: 128px;
-      height: 90px;
+      bottom: 212px;
+      right: 28px;
+      width: 152px;
+      height: 106px;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--hairline-strong);
       background: #141413;
       box-shadow: var(--shadow-glass);
-      z-index: 30;
+      z-index: 35;
       display: none;
     }
     .cam-pip.visible { display: block; }
     .cam-pip video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-    .cam-pip span {
+    .cam-pip .pip-tag {
       position: absolute;
       bottom: 6px;
       left: 6px;
@@ -569,9 +569,24 @@
       font-size: 8.5px;
       padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(11, 12, 15, 0.76);
+      background: rgba(11, 12, 15, 0.78);
       color: #f4f1ea;
     }
+    .cam-pip .pip-close {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      border: 0;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: rgba(194, 81, 64, 0.92);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .cam-pip .pip-close:hover { background: #a83c2c; }
 
     /* Below-the-Fold Nolla Editorial Chapters (hairline rhythm, zero boxy grids!) */
     .editorial-wrap {
@@ -974,7 +989,7 @@
           <button class="dock-btn" id="btn-audio" type="button">Chimes: Off</button>
           <button class="dock-btn" id="btn-contrast" type="button">Contrast</button>
           <button class="dock-btn" id="btn-motion" type="button">Calm Motion</button>
-          <button class="dock-btn danger" id="btn-stop-wipe" type="button" style="display:none">Stop &amp; Wipe</button>
+          <button class="dock-btn danger" id="btn-stop-wipe" type="button" style="display:none">End &amp; Wipe</button>
         </div>
       </div>
 
@@ -1015,15 +1030,18 @@
         <div class="gameover-stats">
           <div><strong id="go-score">0</strong>Score</div>
           <div><strong id="go-best">0</strong>Best</div>
-          <div><strong id="go-rings">0</strong>Rings</div>
+          <div><strong id="go-rings">0</strong>Gates</div>
         </div>
-        <p style="font-size:13px; color:var(--ink-soft);">Hold Click or Space to rise through rings, collect golden light orbs, and dodge mist clouds (or press B for Shield).</p>
-        <button class="eternal-pill solid" id="btn-play-again" type="button">
-          Play Again
-          <span class="dot" aria-hidden="true">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
-          </span>
-        </button>
+        <p id="go-summary" style="font-size:13px; color:var(--ink-soft);">Slow breathing lifts the glider and unlocks a 2× Calm Bonus; blinking activates your 4-second Shield.</p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="eternal-pill solid" id="btn-play-again" type="button">
+            Play Again
+            <span class="dot" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
+            </span>
+          </button>
+          <button class="eternal-pill" id="btn-go-close" type="button">Done</button>
+        </div>
       </div>
     </div>
   </section>
@@ -1118,10 +1136,11 @@
     <div class="footer-year">© 2026 PulseDrift</div>
   </footer>
 
-  <!-- Discreet live webcam PiP -->
+  <!-- Discreet live webcam PiP with direct End Camera control -->
   <div class="cam-pip" id="cam-pip">
     <video id="webcam-video" autoplay playsinline muted></video>
-    <span>RAM-ONLY</span>
+    <span class="pip-tag">RAM-ONLY</span>
+    <button class="pip-close" id="btn-pip-close" type="button" title="End camera and wipe session">× End</button>
   </div>
   <canvas id="capture-canvas" width="640" height="480" style="display:none"></canvas>
 
@@ -1347,7 +1366,18 @@
           state.historyBreath.push(sig.breathingRate);
           if (state.historyBreath.length > 26) state.historyBreath.shift();
           document.getElementById('val-breath').textContent = sig.breathingRate.toFixed(1);
-          document.getElementById('breath-chip').textContent = sig.breathingStable ? 'Stable' : label;
+          const inCalmZone = sig.breathingRate >= 4.0 && sig.breathingRate <= 10.0;
+          document.getElementById('breath-chip').textContent = inCalmZone ? 'Calm 2×' : (sig.breathingStable ? 'Stable' : label);
+          if (state.mode === 'live') {
+            if (inCalmZone && state.streak < 2.0) {
+              state.streak = 2.0;
+              document.getElementById('hud-streak').textContent = `${state.streak.toFixed(1)}×`;
+            }
+            const phaseLabel = state.breathWave > 0.12 ? '↑ Inhaling (Climbing)' : (state.breathWave < -0.12 ? '↓ Exhaling (Gliding)' : 'Steady Breath');
+            document.getElementById('control-hint').textContent = inCalmZone
+              ? `${phaseLabel} · Calm Zone 2× Bonus · Blink = Shield`
+              : `${phaseLabel} · Slow breath to 5–10 br/m for 2× Bonus`;
+          }
           renderSparkline('spark-breath-line', 'spark-breath-area', 'spark-breath-dot', state.historyBreath);
         }
         if (typeof sig.pulseBpm === 'number') {
@@ -2028,7 +2058,16 @@
       const camPip = document.getElementById('cam-pip');
       const heroCopy = document.getElementById('hero-copy');
 
-      async function stopAndWipe() {
+      async function stopAndWipe(showSummary = true) {
+        const hadSession = state.score > 0 || state.harmony !== null || state.mode === 'live';
+        const snapScore = state.score;
+        const snapBest = Math.max(state.bestScore, state.score);
+        const snapGates = state.ringsCleared;
+        const snapFirst = state.firstHarmony;
+        const snapLive = state.harmony;
+        const snapBreath = state.breathRate;
+        const snapPulse = state.pulseBpm;
+
         if (captureTimer) { clearInterval(captureTimer); captureTimer = null; }
         if (mediaStream) { mediaStream.getTracks().forEach((t) => t.stop()); mediaStream = null; }
         webcamVideo.srcObject = null;
@@ -2038,6 +2077,8 @@
 
         state.mode = 'idle';
         state.rings = [];
+        state.gems = [];
+        state.hazards = [];
         state.particles = [];
         state.popups = [];
         state.ringsCleared = 0;
@@ -2046,6 +2087,8 @@
         state.streak = 1.0;
         state.firstHarmony = null;
         state.harmony = null;
+        state.breathRate = null;
+        state.pulseBpm = null;
         state.historyHarmony = [];
         state.historyBreath = [];
         heroCopy.classList.remove('drifting');
@@ -2057,6 +2100,7 @@
         document.getElementById('val-harmony').textContent = '—';
         document.getElementById('val-breath').textContent = '—';
         document.getElementById('val-pulse').textContent = '—';
+        document.getElementById('val-hrv').textContent = 'HRV: — ms';
         document.getElementById('first-harmony').textContent = '—';
         document.getElementById('live-harmony').textContent = '—';
         document.getElementById('harmony-chip').textContent = '— / 100';
@@ -2065,13 +2109,32 @@
         renderSparkline('spark-harmony-line', 'spark-harmony-area', 'spark-harmony-dot', []);
         renderSparkline('spark-breath-line', 'spark-breath-area', 'spark-breath-dot', []);
         statusDot.className = 'status-dot';
-        document.getElementById('cue-label').textContent = 'Session wiped';
+        document.getElementById('cue-label').textContent = 'Camera off · Session wiped';
         cueSub.textContent = 'Camera stopped and temporary RAM telemetry cleared.';
         btnStopWipe.style.display = 'none';
+
+        if (showSummary && hadSession) {
+          document.getElementById('go-score').textContent = String(snapScore);
+          document.getElementById('go-best').textContent = String(snapBest);
+          document.getElementById('go-rings').textContent = String(snapGates);
+          const bioBits = [];
+          if (snapFirst !== null && snapLive !== null) bioBits.push(`Calm Harmony ${snapFirst} → ${snapLive}/100`);
+          if (snapBreath) bioBits.push(`Breath ${snapBreath.toFixed(1)} br/m`);
+          if (snapPulse) bioBits.push(`Pulse ${Math.round(snapPulse)} bpm`);
+          document.getElementById('go-summary').textContent = bioBits.length
+            ? `Camera stopped & RAM wiped. Session snapshot: ${bioBits.join(' · ')}.`
+            : 'Camera stopped & RAM wiped. Ready for another calm flight whenever you are.';
+          document.getElementById('gameover-overlay').classList.add('open');
+        }
       }
-      btnStopWipe.addEventListener('click', stopAndWipe);
+      btnStopWipe.addEventListener('click', () => stopAndWipe(true));
+      document.getElementById('btn-pip-close').addEventListener('click', () => stopAndWipe(true));
+      document.getElementById('btn-go-close').addEventListener('click', () => {
+        document.getElementById('gameover-overlay').classList.remove('open');
+      });
 
       function startGuidedPreview() {
+        if (mediaStream || (ws && ws.readyState === 1)) stopAndWipe(false);
         closeConsentModal();
         state.mode = 'preview';
         state.t = 0;
