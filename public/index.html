@@ -830,8 +830,8 @@
       border: 1px solid var(--hairline-strong);
       background: var(--bg);
       color: var(--ink);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12.5px;
+      font-family: inherit;
+      font-size: 13px;
       outline: none;
     }
     .modal-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -1075,17 +1075,17 @@
         <div class="chapter-row">
           <div class="chapter-num">01</div>
           <h3>Breathing steers altitude</h3>
-          <p>SmartSpectra's chest breathing trace (<code>upperTrace</code> &amp; <code>breathing.rate</code>) lifts the luminous glass orb on each inhale and glides it gracefully down on each exhale through open horizon rings.</p>
+          <p>Live chest breathing rhythm lifts your luminous sky-glider on each inhale and glides it gracefully down on each exhale through sunlit stone sky-gates.</p>
         </div>
         <div class="chapter-row">
           <div class="chapter-num">02</div>
           <h3>Pulse calms the horizon</h3>
-          <p>As your live pulse rate (<code>cardio.pulse.rate</code>) and HRV settle into an even cadence, silk ocean waves smooth out, the warm aurora blooms, and your Calm Streak multiplier climbs.</p>
+          <p>As your live pulse rate and heart-rate variability settle into an even cadence, the horizon steadies and your Calm Streak multiplier climbs.</p>
         </div>
         <div class="chapter-row">
           <div class="chapter-num">03</div>
           <h3>Blink &amp; smile for zero-hands play</h3>
-          <p>Blinking and expressions (<code>face.blinking</code>, <code>face.expression</code>) activate a 4-second drift-shield or widen upcoming rings — zero keyboard, mouse, or controller required.</p>
+          <p>Natural blinks and expressions activate a 4-second drift shield or widen upcoming sky-gates — zero keyboard, mouse, or controller required.</p>
         </div>
       </div>
     </section>
@@ -1099,9 +1099,9 @@
         </div>
         <ul class="privacy-points">
           <li><strong>Explicit opt-in only:</strong> Camera starts solely after you check the consent box and halts immediately when you press <em>Stop &amp; Wipe</em>.</li>
-          <li><strong>Zero retention:</strong> Raw camera frames and decoded SmartSpectra signals live strictly in temporary RAM — never written to disk or any database.</li>
-          <li><strong>SDK telemetry off by default:</strong> <code>SmartSpectraSDK</code> initializes with <code>enableTelemetry: false</code>; you control optional diagnostics.</li>
-          <li><strong>Optional AI &amp; push-to-talk voice:</strong> On-demand reflections use SmartSpectra's built-in <code>sdk.requestInsight()</code>; spoken cues use browser speech synthesis and optional push-to-talk voice questions only activate on click (never in the background, zero audio stored).</li>
+          <li><strong>Zero retention:</strong> Camera frames and live physiological readings stay strictly in temporary memory — never written to disk or any database.</li>
+          <li><strong>Diagnostics off by default:</strong> Optional diagnostic sharing starts turned off and is always under your control.</li>
+          <li><strong>Optional AI &amp; push-to-talk voice:</strong> Calm reflections are generated only when you ask; spoken cues run on-device and push-to-talk voice questions only listen for one utterance after a click (never in the background, zero audio stored).</li>
         </ul>
       </div>
     </section>
@@ -1114,7 +1114,7 @@
       <a href="#how-it-works">How It Works</a>
       <a href="/privacy">Privacy &amp; Consent Policy</a>
     </div>
-    <p class="footer-note">Powered locally by Presage SmartSpectra SDK (<code>@smartspectra/node-sdk</code>). PulseDrift is an interactive game and everyday relaxation tool — not a medical device and not intended for diagnosis or treatment.</p>
+    <p class="footer-note">Powered locally by Presage SmartSpectra. PulseDrift is an interactive game and everyday relaxation experience — not a medical device and not intended for diagnosis or treatment.</p>
     <div class="footer-year">© 2026 PulseDrift</div>
   </footer>
 
@@ -1129,7 +1129,7 @@
   <div class="modal-backdrop" id="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title">
     <div class="modal">
       <h2 id="consent-title">Camera consent &amp; privacy</h2>
-      <p>Before enabling your camera, review how PulseDrift handles live signals via the local Presage SmartSpectra SDK:</p>
+      <p>Before turning on your camera, review how PulseDrift handles your live session:</p>
       <div class="consent-box">
         <label class="consent-row">
           <input type="checkbox" id="chk-consent" />
@@ -1137,12 +1137,12 @@
         </label>
         <label class="consent-row">
           <input type="checkbox" id="chk-telemetry" />
-          <span>Optional: Enable Presage SmartSpectra SDK diagnostic telemetry (<code>enableTelemetry</code> — defaults to <strong>off</strong>; never includes raw video or vitals).</span>
+          <span>Optional: Share anonymous performance diagnostics with Presage (defaults to <strong>off</strong>; never includes video or personal readings).</span>
         </label>
       </div>
       <div class="field-group">
-        <label for="input-apikey">SmartSpectra API Key (optional if set in local .env)</label>
-        <input type="password" id="input-apikey" placeholder="Loaded from .env or paste key for this session only" autocomplete="off" />
+        <label for="input-apikey">Presage Access Key (optional if already saved)</label>
+        <input type="password" id="input-apikey" placeholder="Leave blank if already saved, or paste key for this session" autocomplete="off" />
       </div>
       <div class="modal-actions">
         <button class="soft-chip" id="close-modal" type="button">Cancel</button>
