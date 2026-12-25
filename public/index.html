@@ -2073,7 +2073,10 @@
         webcamVideo.srcObject = null;
         camPip.classList.remove('visible');
         if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'wipe' }));
-        try { await fetch('/api/wipe', { method: 'POST' }); } catch {}
+        const backendOrigin = location.hostname.endsWith('vercel.app')
+          ? 'https://pulsedrift-smartspectra.onrender.com'
+          : location.origin;
+        try { await fetch(`${backendOrigin}/api/wipe`, { method: 'POST' }); } catch {}
 
         state.mode = 'idle';
         state.rings = [];
@@ -2193,18 +2196,21 @@
           return;
         }
 
-        const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        const backendOrigin = location.hostname.endsWith('vercel.app')
+          ? 'https://pulsedrift-smartspectra.onrender.com'
+          : location.origin;
+        const wsUrl = `${backendOrigin.replace(/^http/, 'ws')}/ws/telemetry`;
         try {
-          ws = new WebSocket(`${proto}://${location.host}/ws/telemetry`);
+          ws = new WebSocket(wsUrl);
           ws.binaryType = 'arraybuffer';
         } catch {
-          cueSub.textContent = 'Local SmartSpectra Node server not detected — run npm start locally for live SDK sensing.';
+          cueSub.textContent = 'Could not reach the Live Camera server — try again or use Play Sky Glider.';
           return;
         }
 
         ws.onerror = () => {
           statusDot.className = 'status-dot preview';
-          cueSub.textContent = 'Hosted web preview: run `npm start` locally to connect @smartspectra/node-sdk.';
+          cueSub.textContent = 'Live Camera server is waking up — please retry in a few seconds.';
         };
         ws.onopen = () => ws.send(JSON.stringify({ type: 'start', mode: 'browser-camera', apiKey, enableTelemetry }));
         ws.onmessage = (ev) => {

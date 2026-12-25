@@ -131,6 +131,14 @@ app.get('/api/status', (_req, res) => {
   });
 });
 
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 app.post('/api/wipe', async (_req, res) => {
   await teardownSdk();
   res.json({ ok: true, wiped: true, message: 'Camera stopped and in-memory session state cleared.' });
