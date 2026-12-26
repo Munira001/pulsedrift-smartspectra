@@ -549,8 +549,8 @@
       position: fixed;
       bottom: 212px;
       right: 28px;
-      width: 152px;
-      height: 106px;
+      width: 188px;
+      height: 132px;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--hairline-strong);
@@ -558,9 +558,42 @@
       box-shadow: var(--shadow-glass);
       z-index: 35;
       display: none;
+      transition: width 220ms ease, height 220ms ease, border-radius 220ms ease;
     }
     .cam-pip.visible { display: block; }
-    .cam-pip video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .cam-pip.expanded {
+      width: min(348px, calc(100vw - 48px));
+      height: 256px;
+      border-radius: 20px;
+    }
+    .cam-pip.minimized {
+      width: 168px;
+      height: 36px;
+      border-radius: 999px;
+      background: rgba(20, 20, 19, 0.92);
+    }
+    .cam-pip.minimized video,
+    .cam-pip.minimized .pip-guide { opacity: 0; pointer-events: none; }
+    .cam-pip.minimized .pip-tag { bottom: 9px; left: 10px; background: transparent; padding: 0; }
+    .cam-pip video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); transition: opacity 180ms ease; }
+    .cam-pip .pip-guide {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+    .cam-pip.expanded .pip-guide { opacity: 1; }
+    .cam-pip .pip-guide-oval {
+      width: 44%;
+      height: 68%;
+      border: 1.5px dashed rgba(244, 241, 234, 0.55);
+      border-radius: 50%;
+      box-shadow: 0 0 0 999px rgba(11, 12, 15, 0.14);
+    }
     .cam-pip .pip-tag {
       position: absolute;
       bottom: 6px;
@@ -572,10 +605,30 @@
       background: rgba(11, 12, 15, 0.78);
       color: #f4f1ea;
     }
-    .cam-pip .pip-close {
+    .cam-pip .pip-controls {
       position: absolute;
       top: 6px;
       right: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      z-index: 2;
+    }
+    .cam-pip .pip-btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 3px 7px;
+      font-size: 11px;
+      line-height: 1.1;
+      font-weight: 600;
+      background: rgba(11, 12, 15, 0.74);
+      color: #f4f1ea;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+    .cam-pip .pip-btn:hover { background: rgba(11, 12, 15, 0.94); }
+    .cam-pip .pip-close {
       border: 0;
       border-radius: 999px;
       padding: 3px 8px;
@@ -1136,11 +1189,16 @@
     <div class="footer-year">© 2026 PulseDrift</div>
   </footer>
 
-  <!-- Discreet live webcam PiP with direct End Camera control -->
+  <!-- Live webcam PiP with Minimize, Maximize (with centering guide), and End Camera controls -->
   <div class="cam-pip" id="cam-pip">
     <video id="webcam-video" autoplay playsinline muted></video>
+    <div class="pip-guide" aria-hidden="true"><div class="pip-guide-oval"></div></div>
     <span class="pip-tag">RAM-ONLY</span>
-    <button class="pip-close" id="btn-pip-close" type="button" title="End camera and wipe session">× End</button>
+    <div class="pip-controls">
+      <button class="pip-btn" id="btn-pip-min" type="button" title="Minimize camera preview" aria-label="Minimize camera preview">−</button>
+      <button class="pip-btn" id="btn-pip-max" type="button" title="Maximize camera preview to center face" aria-label="Maximize camera preview">⤢</button>
+      <button class="pip-close" id="btn-pip-close" type="button" title="End camera and wipe session">× End</button>
+    </div>
   </div>
   <canvas id="capture-canvas" width="640" height="480" style="display:none"></canvas>
 
@@ -2071,7 +2129,7 @@
         if (captureTimer) { clearInterval(captureTimer); captureTimer = null; }
         if (mediaStream) { mediaStream.getTracks().forEach((t) => t.stop()); mediaStream = null; }
         webcamVideo.srcObject = null;
-        camPip.classList.remove('visible');
+        camPip.classList.remove('visible', 'expanded', 'minimized');
         if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'wipe' }));
         const backendOrigin = location.hostname.endsWith('vercel.app')
           ? 'https://pulsedrift-smartspectra.onrender.com'
@@ -2132,6 +2190,26 @@
       }
       btnStopWipe.addEventListener('click', () => stopAndWipe(true));
       document.getElementById('btn-pip-close').addEventListener('click', () => stopAndWipe(true));
+      const btnPipMin = document.getElementById('btn-pip-min');
+      const btnPipMax = document.getElementById('btn-pip-max');
+      function syncPipButtons() {
+        const isMin = camPip.classList.contains('minimized');
+        const isMax = camPip.classList.contains('expanded');
+        btnPipMin.textContent = isMin ? '+' : '−';
+        btnPipMin.title = isMin ? 'Restore camera preview' : 'Minimize camera preview';
+        btnPipMax.textContent = isMax ? '⤡' : '⤢';
+        btnPipMax.title = isMax ? 'Compact camera preview' : 'Maximize camera preview to center face';
+      }
+      btnPipMin.addEventListener('click', () => {
+        camPip.classList.remove('expanded');
+        camPip.classList.toggle('minimized');
+        syncPipButtons();
+      });
+      btnPipMax.addEventListener('click', () => {
+        camPip.classList.remove('minimized');
+        camPip.classList.toggle('expanded');
+        syncPipButtons();
+      });
       document.getElementById('btn-go-close').addEventListener('click', () => {
         document.getElementById('gameover-overlay').classList.remove('open');
       });
