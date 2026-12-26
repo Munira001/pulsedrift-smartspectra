@@ -2312,25 +2312,35 @@
             statusDot.className = 'status-dot live';
             cueSub.textContent = 'Live Presage SmartSpectra sensing active (RAM-only).';
             document.getElementById('control-hint').textContent = 'Breathe slowly to fly · Blink for 4s Shield';
-            document.getElementById('validation-hint').textContent = 'Center face';
+            document.getElementById('validation-hint').textContent = 'Locking onto face...';
             const cw = captureCanvas.width, ch = captureCanvas.height;
             const header = new ArrayBuffer(16), hv = new DataView(header);
             hv.setUint32(0, cw, true); hv.setUint32(4, ch, true);
-            const pkt = new Uint8Array(16 + cw * ch * 3);
+            let encoding = false;
             captureTimer = setInterval(() => {
-              if (!ws || ws.readyState !== 1 || ws.bufferedAmount > 6 * 1024 * 1024) return;
+              if (encoding || !ws || ws.readyState !== 1 || ws.bufferedAmount > 512 * 1024) return;
               if (webcamVideo.readyState < 2) return;
+              encoding = true;
               captureCtx.drawImage(webcamVideo, 0, 0, cw, ch);
-              const rgba = captureCtx.getImageData(0, 0, cw, ch).data;
-              hv.setFloat64(8, performance.now(), true);
-              pkt.set(new Uint8Array(header), 0);
-              for (let s = 0, d = 16; s < rgba.length; s += 4, d += 3) {
-                pkt[d] = rgba[s];
-                pkt[d + 1] = rgba[s + 1];
-                pkt[d + 2] = rgba[s + 2];
-              }
-              ws.send(pkt.buffer);
-            }, 33);
+              const ts = performance.now();
+              captureCanvas.toBlob(async (blob) => {
+                try {
+                  if (!blob || !ws || ws.readyState !== 1) return;
+                  const jpgBytes = new Uint8Array(await blob.arrayBuffer());
+                  hv.setFloat64(8, ts, true);
+                  const pkt = new Uint8Array(16 + jpgBytes.length);
+                  pkt.set(new Uint8Array(header), 0);
+                  pkt.set(jpgBytes, 16);
+                  ws.send(pkt.buffer);
+                } finally {
+                  encoding = false;
+                }
+              }, 'image/jpeg', 0.82);
+            }, 45);
+          } else if (msg.type === 'frameStats') {
+            if (!state.breathRate && !state.pulseBpm) {
+              document.getElementById('breath-chip').textContent = `${msg.fps} fps`;
+            }
           } else if (msg.type === 'metrics' && msg.signals) {
             pushSignal(msg.signals, 'Live SDK');
           } else if (msg.type === 'insight' && msg.text) {
@@ -2384,15 +2394,15 @@
           return 'PulseDrift stores zero video, audio, or metrics — live SmartSpectra signals stay in temporary RAM and clear immediately when you click Stop and Wipe.';
         }
         if (/blink|shield|smile|hands|control|play|work/.test(lower)) {
-          return 'You play completely hands-free: inhale to lift the orb, exhale to glide down through rings, blink to raise a 4-second drift shield, and smile to widen upcoming rings.';
+          return 'You play completely hands-free: inhale to lift the Sky Glider, exhale to glide through stone gates, blink to raise a 4-second Shield, and smile to widen upcoming gates.';
         }
         if (/pulse|heart|hrv|bpm/.test(lower)) {
-          return `Your current preview pulse is near ${p} with Calm Harmony at ${h}. Slow, even exhales help soften the horizon waves and grow your Calm Streak multiplier.`;
+          return `Your current pulse is near ${p} with Calm Harmony at ${h}. Slow, even exhales help calm the horizon and grow your Calm Streak multiplier.`;
         }
         if (/reset|calm|stress|anxious|relax|tip|smooth/.test(lower)) {
-          return 'Try a 20-second reset: inhale gently through your nose for 4 counts, pause softly for 1, and exhale slowly for 6 counts as the orb glides down.';
+          return 'Try a 20-second reset: inhale gently through your nose for 4 counts, pause softly for 1, and exhale slowly for 6 counts as the Sky Glider drifts down.';
         }
-        return `Your current rhythm sits near ${b} with a pulse around ${p} (Calm Harmony ${h}). Soften your shoulders and lengthen each exhale by one slow count so the orb glides smoothly through the next ring.`;
+        return `Your current rhythm sits near ${b} with a pulse around ${p} (Calm Harmony ${h}). Soften your shoulders and lengthen each exhale by one slow count so the Sky Glider flows smoothly through the next gate.`;
       }
 
       function requestCalmGuide(customQ) {
