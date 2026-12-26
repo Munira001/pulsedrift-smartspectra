@@ -7,6 +7,8 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const sharp = require('sharp');
+sharp.concurrency(1);
+sharp.cache(false);
 const { WebSocketServer } = require('ws');
 const {
   SmartSpectraSDK,
@@ -160,9 +162,64 @@ wss.on('connection', (ws) => {
   let frameCount = 0;
   let lastTimestampUs = 0;
   let decodingFrame = false;
+  let pendingFrame = null;
   let sdkErrored = false;
   let statsWindowStart = Date.now();
   let statsWindowFrames = 0;
+
+  async function processBinaryFrame(data) {
+    if (!activeSdk || activeMode !== 'browser-camera' || sdkErrored) return;
+    const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+    if (buf.length < 18) return;
+    const width = buf.readUInt32LE(0);
+    const height = buf.readUInt32LE(4);
+    const tsMs = buf.readDoubleLE(8);
+    const payload = buf.subarray(16);
+    if (width === 0 || height === 0) return;
+
+    let tsUs = Math.round(tsMs * 1000);
+    if (tsUs <= lastTimestampUs) tsUs = lastTimestampUs + 33333;
+    lastTimestampUs = tsUs;
+
+    const isJpeg = payload[0] === 0xff && payload[1] === 0xd8;
+    try {
+      let pixels = payload;
+      let fw = width;
+      let fh = height;
+      let stride = width * 3;
+      let fmt = PixelFormat.kRGB;
+
+      if (isJpeg) {
+        const decoded = await sharp(payload).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+        if (!activeSdk || activeMode !== 'browser-camera' || sdkErrored) return;
+        pixels = decoded.data;
+        fw = decoded.info.width;
+        fh = decoded.info.height;
+        stride = fw * 3;
+        fmt = PixelFormat.kRGB;
+      } else {
+        const isRgba = payload.length >= width * height * 4;
+        const isRgb = !isRgba && payload.length >= width * height * 3;
+        if (!isRgba && !isRgb) return;
+        stride = isRgba ? width * 4 : width * 3;
+        fmt = isRgba ? PixelFormat.kRGBA : PixelFormat.kRGB;
+      }
+
+      activeSdk.sendFrame(pixels, fw, fh, stride, fmt, tsUs);
+      frameCount += 1;
+      statsWindowFrames += 1;
+      const now = Date.now();
+      if (now - statsWindowStart >= 2000) {
+        const fps = Math.round((statsWindowFrames * 1000) / Math.max(1, now - statsWindowStart));
+        sendJson({ type: 'frameStats', fps, framesProcessed: frameCount });
+        statsWindowStart = now;
+        statsWindowFrames = 0;
+      }
+    } catch (err) {
+      console.error('[SmartSpectra sendFrame error]', err.message);
+      sendJson({ type: 'error', message: err.message || 'Frame submission failed' });
+    }
+  }
 
   const sendJson = (payload) => {
     if (ws.readyState === 1) {
@@ -179,62 +236,21 @@ wss.on('connection', (ws) => {
 
   ws.on('message', async (data, isBinary) => {
     if (isBinary) {
-      // Binary frame protocol from browser webcam:
-      // [0..3] uint32LE width, [4..7] uint32LE height, [8..15] float64LE timestampMs, [16..] JPEG or raw RGB/RGBA bytes
       if (!activeSdk || activeMode !== 'browser-camera' || sdkErrored) return;
-      if (decodingFrame) return;
-      const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
-      if (buf.length < 18) return;
-      const width = buf.readUInt32LE(0);
-      const height = buf.readUInt32LE(4);
-      const tsMs = buf.readDoubleLE(8);
-      const payload = buf.subarray(16);
-      if (width === 0 || height === 0) return;
-
-      let tsUs = Math.round(tsMs * 1000);
-      if (tsUs <= lastTimestampUs) tsUs = lastTimestampUs + 33333;
-      lastTimestampUs = tsUs;
-
-      const isJpeg = payload[0] === 0xff && payload[1] === 0xd8;
+      if (decodingFrame) {
+        pendingFrame = data;
+        return;
+      }
+      decodingFrame = true;
       try {
-        let pixels = payload;
-        let fw = width;
-        let fh = height;
-        let stride = width * 3;
-        let fmt = PixelFormat.kRGB;
-
-        if (isJpeg) {
-          decodingFrame = true;
-          const decoded = await sharp(payload).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-          decodingFrame = false;
-          if (!activeSdk || activeMode !== 'browser-camera') return;
-          pixels = decoded.data;
-          fw = decoded.info.width;
-          fh = decoded.info.height;
-          stride = fw * 3;
-          fmt = PixelFormat.kRGB;
-        } else {
-          const isRgba = payload.length >= width * height * 4;
-          const isRgb = !isRgba && payload.length >= width * height * 3;
-          if (!isRgba && !isRgb) return;
-          stride = isRgba ? width * 4 : width * 3;
-          fmt = isRgba ? PixelFormat.kRGBA : PixelFormat.kRGB;
+        await processBinaryFrame(data);
+        while (pendingFrame && activeSdk && !sdkErrored) {
+          const next = pendingFrame;
+          pendingFrame = null;
+          await processBinaryFrame(next);
         }
-
-        activeSdk.sendFrame(pixels, fw, fh, stride, fmt, tsUs);
-        frameCount += 1;
-        statsWindowFrames += 1;
-        const now = Date.now();
-        if (now - statsWindowStart >= 2000) {
-          const fps = Math.round((statsWindowFrames * 1000) / Math.max(1, now - statsWindowStart));
-          sendJson({ type: 'frameStats', fps, framesProcessed: frameCount });
-          statsWindowStart = now;
-          statsWindowFrames = 0;
-        }
-      } catch (err) {
+      } finally {
         decodingFrame = false;
-        console.error('[SmartSpectra sendFrame error]', err.message);
-        sendJson({ type: 'error', message: err.message || 'Frame submission failed' });
       }
       return;
     }
