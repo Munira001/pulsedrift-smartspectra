@@ -2262,7 +2262,7 @@
 
         try {
           mediaStream = await navigator.mediaDevices.getUserMedia({
-            video: { width: 640, height: 480, frameRate: { ideal: 24, max: 30 }, facingMode: 'user' },
+            video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30, min: 20 }, facingMode: 'user' },
             audio: false,
           });
           webcamVideo.srcObject = mediaStream;
@@ -2316,26 +2316,20 @@
             const cw = captureCanvas.width, ch = captureCanvas.height;
             const header = new ArrayBuffer(16), hv = new DataView(header);
             hv.setUint32(0, cw, true); hv.setUint32(4, ch, true);
-            let encoding = false;
+            const hdrBytes = new Uint8Array(header);
             captureTimer = setInterval(() => {
-              if (encoding || !ws || ws.readyState !== 1 || ws.bufferedAmount > 512 * 1024) return;
+              if (!ws || ws.readyState !== 1 || ws.bufferedAmount > 512 * 1024) return;
               if (webcamVideo.readyState < 2) return;
-              encoding = true;
               captureCtx.drawImage(webcamVideo, 0, 0, cw, ch);
               const ts = performance.now();
-              captureCanvas.toBlob(async (blob) => {
-                try {
-                  if (!blob || !ws || ws.readyState !== 1) return;
-                  const jpgBytes = new Uint8Array(await blob.arrayBuffer());
-                  hv.setFloat64(8, ts, true);
-                  const pkt = new Uint8Array(16 + jpgBytes.length);
-                  pkt.set(new Uint8Array(header), 0);
-                  pkt.set(jpgBytes, 16);
-                  ws.send(pkt.buffer);
-                } finally {
-                  encoding = false;
-                }
-              }, 'image/jpeg', 0.72);
+              const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.65);
+              const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+              const bin = atob(b64);
+              const pkt = new Uint8Array(16 + bin.length);
+              hv.setFloat64(8, ts, true);
+              pkt.set(hdrBytes, 0);
+              for (let i = 0; i < bin.length; i++) pkt[16 + i] = bin.charCodeAt(i);
+              ws.send(pkt.buffer);
             }, 33);
           } else if (msg.type === 'frameStats') {
             if (!state.breathRate && !state.pulseBpm) {
