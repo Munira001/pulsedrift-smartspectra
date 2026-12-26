@@ -33,14 +33,15 @@ PulseDrift integrates **`@smartspectra/node-sdk` (v3.5.0)** using all three core
 ## Architecture
 
 ```text
-Browser Webcam (getUserMedia, 640×480 RGB @ 30fps)
+Browser Webcam (getUserMedia, 320×240 JPEG @ 30fps)
    │  explicit opt-in consent gate + encrypted WebSocket (WSS) binary frame stream
    ▼
 Node.js + Express + ws (server.js — Docker on Render or local `npm start`)
    │  @smartspectra/node-sdk (v3.5.0)
-   │  • sdk.useCustomInput() + sdk.sendFrame(rgb, 640, 480, 1920, PixelFormat.kRGB, tsUs, FrameTransform.kNone)
+   │  • JPEG decoded to RGB in RAM via sharp
+   │  • sdk.useCustomInput() + sdk.sendFrame(pixels, 320, 240, 960, PixelFormat.kRGB, tsUs)
    │  • sdk.useCamera(CameraSelection.default) also supported locally
-   │  • requestedMetrics: core breathing, cardio, and face metrics
+   │  • requestedMetrics: core breathing, pulse, and HRV metrics
    │  • sdk.requestInsight(prompt) → 'insight' event
    ▼
 Live Sky Glider Canvas (60fps) + Frosted Sparkline Cards + On-Device Web Speech Voice Guide
@@ -60,7 +61,7 @@ Live Sky Glider Canvas (60fps) + Frosted Sparkline Cards + On-Device Web Speech 
 ## Consent & Data Handling
 
 - **Explicit Opt-In Gate:** No camera permission is requested and no frame is captured until you check the consent box in the Camera Consent modal and click **Enable Live Camera**.
-- **Hosted vs. Local Frame Transport:** On the hosted deployment ([pulsedrift-smartspectra.onrender.com](https://pulsedrift-smartspectra.onrender.com) / [pulsedrift-smartspectra.vercel.app](https://pulsedrift-smartspectra.vercel.app)), 640×480 RGB camera frames stream over encrypted WebSocket (`wss://`) to our Render container running `@smartspectra/node-sdk` strictly in RAM. When run locally via `npm start`, frames never leave `localhost`.
+- **Hosted vs. Local Frame Transport:** On the hosted deployment ([pulsedrift-smartspectra.onrender.com](https://pulsedrift-smartspectra.onrender.com) / [pulsedrift-smartspectra.vercel.app](https://pulsedrift-smartspectra.vercel.app)), 320×240 JPEG camera frames stream over encrypted WebSocket (`wss://`) to our Render container running `@smartspectra/node-sdk` strictly in RAM. When run locally via `npm start`, frames never leave `localhost`.
 - **Zero Storage & Zero Retention:** Raw frames and decoded SmartSpectra signals exist strictly in temporary RAM; nothing is written to disk, `localStorage`, or any database. Clicking **`× End`** or **`End & Wipe`** halts capture, calls `sdk.stopAsync()` + `sdk.destroy()`, and clears all in-memory telemetry immediately.
 - **SDK Telemetry Off by Default:** `SmartSpectraSDK` initializes with `enableTelemetry: false`; users can optionally opt into Presage diagnostic telemetry in the consent modal.
 - **Non-Medical Disclaimer:** PulseDrift is an interactive game and everyday relaxation/accessibility experience — not a medical device and not intended for diagnosis, treatment, or medical decision-making.
