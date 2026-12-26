@@ -160,6 +160,7 @@ wss.on('connection', (ws) => {
   let frameCount = 0;
   let lastTimestampUs = 0;
   let decodingFrame = false;
+  let sdkErrored = false;
   let statsWindowStart = Date.now();
   let statsWindowFrames = 0;
 
@@ -180,7 +181,7 @@ wss.on('connection', (ws) => {
     if (isBinary) {
       // Binary frame protocol from browser webcam:
       // [0..3] uint32LE width, [4..7] uint32LE height, [8..15] float64LE timestampMs, [16..] JPEG or raw RGB/RGBA bytes
-      if (!activeSdk || activeMode !== 'browser-camera') return;
+      if (!activeSdk || activeMode !== 'browser-camera' || sdkErrored) return;
       if (decodingFrame) return;
       const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
       if (buf.length < 18) return;
@@ -259,6 +260,7 @@ wss.on('connection', (ws) => {
       await teardownSdk();
       frameCount = 0;
       lastTimestampUs = 0;
+      sdkErrored = false;
 
       const requestedMetrics = [
         MetricType.CHEST_BREATHING,
@@ -266,8 +268,6 @@ wss.on('connection', (ws) => {
         MetricType.BREATHING_RATE,
         MetricType.PULSE_RATE,
         MetricType.HRV,
-        MetricType.BLINKING,
-        MetricType.EXPRESSIONS,
       ];
       const enableTelemetry = Boolean(msg.enableTelemetry);
 
@@ -323,6 +323,7 @@ wss.on('connection', (ws) => {
         });
 
         sdk.on('error', (code, message, retryable) => {
+          sdkErrored = true;
           console.error('[SmartSpectra error]', code, message, 'retryable=', retryable);
           sendJson({ type: 'error', code, message, retryable: Boolean(retryable) });
         });

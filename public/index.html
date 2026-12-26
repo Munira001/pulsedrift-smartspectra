@@ -1200,7 +1200,7 @@
       <button class="pip-close" id="btn-pip-close" type="button" title="End camera and wipe session">× End</button>
     </div>
   </div>
-  <canvas id="capture-canvas" width="640" height="480" style="display:none"></canvas>
+  <canvas id="capture-canvas" width="320" height="240" style="display:none"></canvas>
 
   <!-- Explicit Camera Consent Modal -->
   <div class="modal-backdrop" id="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title">
@@ -2335,8 +2335,8 @@
                 } finally {
                   encoding = false;
                 }
-              }, 'image/jpeg', 0.82);
-            }, 45);
+              }, 'image/jpeg', 0.78);
+            }, 40);
           } else if (msg.type === 'frameStats') {
             if (!state.breathRate && !state.pulseBpm) {
               document.getElementById('breath-chip').textContent = `${msg.fps} fps`;
@@ -2351,6 +2351,7 @@
             document.getElementById('validation-hint').textContent = msg.hint || msg.label || 'Checking';
           } else if (msg.type === 'error') {
             cueSub.textContent = `SmartSpectra: ${msg.message}`;
+            document.getElementById('validation-hint').textContent = msg.message || 'SDK error';
           }
         };
       }
