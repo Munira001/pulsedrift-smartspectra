@@ -1008,6 +1008,7 @@
               <stop offset="100%" stop-color="var(--sky)" stop-opacity="0.0" />
             </linearGradient>
           </defs>
+          <line x1="0" y1="22" x2="220" y2="22" stroke="var(--sky)" stroke-opacity="0.18" stroke-dasharray="3 4" stroke-width="1" />
           <path id="spark-harmony-area" d="" fill="url(#grad-harmony)" />
           <path id="spark-harmony-line" d="" fill="none" stroke="var(--sky)" stroke-width="2.2" stroke-linecap="round" />
           <circle id="spark-harmony-dot" cx="0" cy="0" r="3.5" opacity="0" fill="var(--pill-bg)" stroke="var(--bg-solid)" stroke-width="1.5" />
@@ -1064,6 +1065,7 @@
               <stop offset="100%" stop-color="var(--coral)" stop-opacity="0.0" />
             </linearGradient>
           </defs>
+          <line x1="0" y1="22" x2="220" y2="22" stroke="var(--coral)" stroke-opacity="0.18" stroke-dasharray="3 4" stroke-width="1" />
           <path id="spark-breath-area" d="" fill="url(#grad-breath)" />
           <path id="spark-breath-line" d="" fill="none" stroke="var(--coral)" stroke-width="2.2" stroke-linecap="round" />
           <circle id="spark-breath-dot" cx="0" cy="0" r="3.5" opacity="0" fill="var(--pill-bg)" stroke="var(--bg-solid)" stroke-width="1.5" />
@@ -1366,6 +1368,7 @@
         hazards: [],
         historyHarmony: [],
         historyBreath: [],
+        historyWave: [],
         trail: [],
         motes: Array.from({ length: 34 }, () => ({
           x: Math.random(),
@@ -1379,19 +1382,21 @@
         t: 0,
       };
 
-      function renderSparkline(lineId, areaId, dotId, values) {
+      function renderSparkline(lineId, areaId, dotId, values, minSpan = 1.8) {
         const lineEl = document.getElementById(lineId);
         const areaEl = document.getElementById(areaId);
         const dotEl = document.getElementById(dotId);
         if (!values.length) {
-          lineEl.setAttribute('d', '');
+          lineEl.setAttribute('d', 'M 2 22 L 218 22');
+          lineEl.setAttribute('opacity', '0.28');
           areaEl.setAttribute('d', '');
           dotEl.setAttribute('opacity', '0');
           return;
         }
+        lineEl.setAttribute('opacity', '1');
         const w = 220, h = 42, padY = 6;
         const minV = Math.min(...values), maxV = Math.max(...values);
-        const span = Math.max(1.8, (maxV - minV) * 1.45);
+        const span = Math.max(minSpan, (maxV - minV) * 1.45);
         const c = (minV + maxV) / 2, lo = c - span / 2, hi = c + span / 2;
         const pts = values.map((v, i) => [
           values.length === 1 ? w : (i / (values.length - 1)) * (w - 4) + 2,
@@ -1418,7 +1423,12 @@
       }
 
       function pushSignal(sig, label) {
-        if (typeof sig.breathingWave === 'number') state.breathWave = Math.max(-1, Math.min(1, sig.breathingWave));
+        if (typeof sig.breathingWave === 'number') {
+          state.breathWave = Math.max(-1, Math.min(1, sig.breathingWave));
+          state.historyWave.push(state.breathWave);
+          if (state.historyWave.length > 48) state.historyWave.shift();
+          renderSparkline('spark-breath-line', 'spark-breath-area', 'spark-breath-dot', state.historyWave, 0.12);
+        }
         if (typeof sig.breathingRate === 'number') {
           state.breathRate = sig.breathingRate;
           state.historyBreath.push(sig.breathingRate);
@@ -2152,6 +2162,7 @@
         state.pulseBpm = null;
         state.historyHarmony = [];
         state.historyBreath = [];
+        state.historyWave = [];
         heroCopy.classList.remove('drifting');
         document.getElementById('touch-pad').classList.remove('visible');
         document.getElementById('hud-score').textContent = '0';
