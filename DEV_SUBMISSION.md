@@ -8,6 +8,7 @@ tags: devchallenge, presagechallenge, javascript, accessibility
 
 ## Prize Categories
 
+- **Top Prize (Overall)**
 - **Best Game or Interactive Experience**
 - **Best Accessibility or Wellbeing Use**
 
