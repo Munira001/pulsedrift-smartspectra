@@ -1446,7 +1446,9 @@
               ? `${phaseLabel} · Calm Zone 2× Bonus · Blink = Shield`
               : `${phaseLabel} · Slow breath to 5–10 br/m for 2× Bonus`;
           }
-          renderSparkline('spark-breath-line', 'spark-breath-area', 'spark-breath-dot', state.historyBreath);
+          if (state.historyWave.length < 2) {
+            renderSparkline('spark-breath-line', 'spark-breath-area', 'spark-breath-dot', state.historyBreath);
+          }
         }
         if (typeof sig.pulseBpm === 'number') {
           state.pulseBpm = sig.pulseBpm;
